@@ -577,6 +577,11 @@
   .wl-skip input{width:17px;height:17px;accent-color:var(--pine)}
   /* ---------- 耳掛（2026-10-27）：後端有品項勾了 drip 才會顯示（data-drip-only） ---------- */
   [data-drip-only][hidden]{display:none!important}
+  /* ---------- 年菜預購入口（2026-12-14，D-054）：截止或後台暫停後自動隱藏（data-nh） ---------- */
+  [data-nh][hidden]{display:none!important}
+  .btn-nh{background:#8B1A1A;color:#fff;border:1px solid #8B1A1A;flex-basis:100%;justify-content:center}.btn-nh:hover{filter:brightness(1.12)}
+  .nh-link{color:#8B1A1A!important;font-weight:700}
+  .hero-cta .btn.btn-nh{flex:1 1 100%}
   .ci-tag{display:inline-block;margin-left:8px;padding:0 8px;border-radius:99px;background:rgba(228,137,43,.16);color:#B96E1E;font-family:var(--sans);font-size:.7rem;font-weight:700;vertical-align:2px;letter-spacing:.06em}
   .ci-warn{font-size:.78rem;color:#a4432f;margin:-4px 0 8px}
   .cart-drip{margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:#FFF4E0;border:1px solid #F0D49B;color:#6B4510;font-size:.86rem;line-height:1.75}
@@ -598,6 +603,7 @@
       <a data-page="home" href="#home">理念</a>
       <a data-page="products" href="#products">產品</a>
       <a href="drip/" data-drip-only hidden>耳掛</a>
+      <a href="nianhuo/" data-nh class="nh-link">年菜預購</a>
       <a data-page="flavor" href="#flavor">風味</a>
       <a data-page="share" href="#share">分享</a>
       <a data-page="member" href="#member">會員</a>
@@ -619,6 +625,7 @@
     <a href="#home" onclick="closeMenu()">理念</a>
     <a href="#products" onclick="closeMenu()">產品</a>
     <a href="drip/" data-drip-only hidden>耳掛咖啡</a>
+    <a href="nianhuo/" data-nh class="nh-link">年菜預購</a>
     <a href="#flavor" onclick="closeMenu()">風味</a>
     <a href="#share" onclick="closeMenu()">分享天地</a>
     <a href="#member" onclick="closeMenu()">會員</a>
@@ -668,6 +675,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
         <a class="btn btn-ghost" href="#member">加入會員</a>
+        <a class="btn btn-nh" href="nianhuo/" data-nh>年菜預購・12/25 截止</a>
       </div>
     </div>
   </header>
@@ -857,6 +865,7 @@
         <a class="navlink" href="#home">理念</a>
         <a class="navlink" href="#products">產品</a>
         <a class="navlink" href="drip/" data-drip-only hidden>耳掛咖啡</a>
+        <a class="navlink" href="nianhuo/" data-nh>年菜預購</a>
         <a class="navlink" href="#flavor">風味</a>
         <a class="navlink" href="draw/">評分抽獎</a>
         <a class="navlink" href="#member">會員</a>
@@ -2400,6 +2409,20 @@ ensureProducts();   // 不等切到產品頁，一進站就先在背景抓商品
 loadProductUrls();  // 背景抓「商品 → 介紹頁網址」對照表，讓產品卡可以直接連到介紹頁
 if(member)fetchMyReviews();   // 已登入過（手機存在這台裝置）：背景抓回自己的評分，才能馬上算推薦
 setTimeout(()=>{ensureReviews();if(typeof renderShare==="function"&&API_URL&&SHARE_POSTS===null){try{const c=JSON.parse(localStorage.getItem("xtr_posts_v1")||"null");if(!c)fetch(API_URL+"?action=posts&site="+SHARE_SITE).then(r=>r.json()).then(a=>{if(Array.isArray(a))localStorage.setItem("xtr_posts_v1",JSON.stringify(a));}).catch(()=>{});}catch(e){}}},1500);   // 稍後在背景預抓風味評分與分享文章
+</script>
+<script>
+/* 年菜預購入口（D-054）：過了截止日、或後台「年菜」分頁暫停接單，就把首頁的年菜連結藏起來；按鈕上的截止日跟後台同步 */
+(function(){
+  function hide(){document.querySelectorAll("[data-nh]").forEach(function(el){el.hidden=true;});}
+  if(new Date()>new Date("2026-12-25T23:59:59+08:00"))hide();
+  fetch(API_URL+"?action=nianhuo_menu").then(function(r){return r.json();}).then(function(c){
+    if(!c||!c.ok)return;
+    if(!c.open){hide();return;}
+    document.querySelectorAll("[data-nh]").forEach(function(el){el.hidden=false;});
+    var d=String(c.deadline||"").split("-");
+    if(d.length===3)document.querySelectorAll(".btn-nh").forEach(function(el){el.textContent="年菜預購・"+Number(d[1])+"/"+Number(d[2])+" 截止";});
+  }).catch(function(){});
+})();
 </script>
 </body>
 </html>
