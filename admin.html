@@ -256,6 +256,7 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 </header>
 <nav aria-label="後台分頁">
   <button data-t="orders" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>訂單 <span class="badge" id="navPend" hidden></span></button>
+  <button data-t="nianhuo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v2a8 8 0 0 1-16 0z"/><path d="M8 8c0-2 1.5-3 1.5-5M12 8c0-2 1.5-3 1.5-5M16 8c0-2 1.5-3 1.5-5"/></svg>年菜 <span class="badge" id="navNh" hidden></span></button>
   <button data-t="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>商品</button>
   <button data-t="traffic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>流量</button>
   <button data-t="members"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M15.5 4.6a3.4 3.4 0 0 1 0 6.8M17.6 14.2a5.6 5.6 0 0 1 3.6 5.8"/></svg>會員</button>
@@ -287,6 +288,38 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
     <details class="help"><summary>使用說明：加點、點數折抵、調整金額</summary><div><p>把狀態改成「已完成」→ 自動幫會員加點：半磅依包數（一包 1 點）；耳掛依組數（一組 1 點，同一張訂單滿 5 組再送 5 點）。之後改包數／組數會自動補差額；改回待處理／已取消會扣回。<br>
     <b>點數折抵</b>：客人結帳時自己選「每 10 點折 100 元」，下單當下就扣點，金額欄已是折抵後的應收；訂單改成「已取消」會自動把點數退回。<br>
     <b>調整金額</b>：同事價、特別折扣填負數（例：-50），補運費填正數（例：60），一定要填原因，按「儲存」後金額會重算，營收報表跟著更新，改動會記在 admin_log。要取消調整就把金額清空或填 0。</p></div></details>
+  </section>
+
+  <section class="panel" id="t-nianhuo" hidden>
+    <div class="phead"><div><h2>年菜</h2><p>年菜訂單和咖啡訂單分開（不集點）。訂單存在試算表「年菜訂單」分頁；這裡改的價格、售完、截止日會同步到年菜訂購頁和下單計價。</p></div>
+      <div><button class="sm" onclick="window.open('https://lamp4615-design.github.io/business-xiang-tian-ran/nianhuo/','_blank','noopener')">開啟年菜訂購頁 ↗</button></div></div>
+    <div class="cards" id="nhCards"></div>
+    <div class="tools">
+      <select id="nhStatus" onchange="renderNianhuo()"><option value="">全部狀態</option></select>
+      <input id="nhSearch" placeholder="搜尋姓名／手機／地址／內容" oninput="renderNianhuo()">
+      <button class="sm" onclick="loadNianhuo()">重新整理</button>
+      <button class="sm" onclick="exportNianhuo()">匯出 CSV</button>
+      <span class="sub" id="nhSum"></span>
+    </div>
+    <div class="prep" id="nhPrep"></div>
+    <div class="wrap"><table>
+      <thead><tr><th>時間</th><th>顧客</th><th>送達地址</th><th>訂購內容</th><th class="num">金額</th><th>狀態</th><th>約定送達／店家備註</th><th></th></tr></thead>
+      <tbody id="nhBody"></tbody>
+    </table></div>
+    <h3>菜單與價格</h3>
+    <p class="sub">改好按「儲存設定」，年菜訂購頁重新整理就會看到新價格；已經下的訂單金額不會變。勾「售完」的品項，訂購頁顯示已售完、也不能下單。</p>
+    <div class="wrap"><table>
+      <thead><tr><th>品項</th><th class="num">價格（元／道）</th><th>售完</th><th class="num">已訂（不含取消）</th></tr></thead>
+      <tbody id="nhMenu"></tbody>
+    </table></div>
+    <div class="tools" style="margin-top:12px">
+      <label>預購截止 <input type="date" id="nhDeadline"></label>
+      <label><input type="checkbox" id="nhPaused"> 暫停接單</label>
+      <button class="sm go" onclick="saveNianhuoConfig()">儲存設定</button>
+      <span class="sub" id="nhOpen"></span>
+    </div>
+    <details class="help"><summary>使用說明</summary><div><p>新訂單是「待處理」；打電話或 LINE 約好送達時間後改「已聯絡」，把約好的時間寫在「約定送達」；送到後改「已送達」。客人取消就改「已取消」，不會算進備貨和營收。<br>
+    年菜不集點、不進咖啡的盈餘報表；這裡的營收是「已送達」訂單的金額合計。</p></div></details>
   </section>
 
   <section class="panel" id="t-members" hidden>
@@ -694,7 +727,8 @@ try{sessionStorage.removeItem("xn_admin");}catch(e){}   // 舊版曾把密碼存
 /* ---------- 分頁 ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["orders","products","traffic","members","flavor","draw","costs","report","posts","img"].forEach(t=>$("t-"+t).hidden=(t!==b.dataset.t));
+  ["orders","nianhuo","products","traffic","members","flavor","draw","costs","report","posts","img"].forEach(t=>$("t-"+t).hidden=(t!==b.dataset.t));
+  if(b.dataset.t==="nianhuo"&&!NH_LOADED)loadNianhuo();
   if(b.dataset.t==="traffic"&&!TR_LOADED)loadTraffic();
   if(b.dataset.t==="draw"&&!DRAW_LOADED)loadDraws();
   if(b.dataset.t==="products"&&!PROD_LOADED)loadProducts();
@@ -716,6 +750,7 @@ async function loadAll(){
     ORDERS=d.orders;COSTS=d.costs;POSTS=d.posts||[];
     renderPosts();
     buildPeriodSelects();renderOrders();renderCosts();renderReport();
+    loadNianhuo(true);   // 背景讀年菜，分頁上的待處理數字才會出現
   }catch(e){toast("讀取失敗："+e.message);}
 }
 
@@ -1475,6 +1510,74 @@ async function setProductStatus(id,status,lastCall){
 }
 
 /* ---------- 風味評分總覽（每支豆子，不是每個會員） ---------- */
+/* ---------- 年菜（D-052、D-053）：訂單在試算表「年菜訂單」分頁；菜單設定和訂購頁共用同一份（Code.gs 的 nhConfig_） ---------- */
+let NH=[],NH_CFG=null,NH_ST=["待處理","已聯絡","已送達","已取消"],NH_LOADED=false;
+async function loadNianhuo(quiet){
+  try{
+    const d=await api({action:"admin_nianhuo"});
+    NH=d.orders||[];NH_CFG=d.config;if(d.statuses)NH_ST=d.statuses;NH_LOADED=true;
+    const keep=$("nhStatus").value;$("nhStatus").innerHTML='<option value="">全部狀態</option>'+NH_ST.map(s=>`<option>${esc(s)}</option>`).join("");$("nhStatus").value=keep;
+    renderNianhuo();renderNianhuoMenu();
+  }catch(e){if(!quiet)toast(e.message==="unknown admin action"?"後端（Code.gs）還是舊版，請部署新版本後再看年菜":"讀取年菜失敗："+e.message);}
+}
+function nhList(){
+  const st=$("nhStatus").value,q=$("nhSearch").value.trim().toLowerCase();
+  return NH.filter(o=>(!st||o.status===st)&&(!q||(o.name+o.phone+o.address+o.items+o.orderId).toLowerCase().includes(q)));
+}
+function nhCounts(){   // 每道已訂份數（不含已取消）
+  const c={};NH.filter(o=>o.status!=="已取消").forEach(o=>Object.keys(o.detail||{}).forEach(id=>{c[id]=(c[id]||0)+(Number(o.detail[id])||0);}));return c;
+}
+function renderNianhuo(){
+  const live=NH.filter(o=>o.status!=="已取消"),pend=NH.filter(o=>o.status==="待處理"),done=NH.filter(o=>o.status==="已送達");
+  const card=(cls,k,v,sub,click)=>`<div class="card ${cls}${click?" click":""}"${click?` onclick="${click}"`:""}><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`;
+  $("nhCards").innerHTML=card(pend.length?"hl":"","待聯絡",pend.length+" 筆",pend.length?"點我只看待處理":"目前都聯絡過了 👍",pend.length?"$('nhStatus').value='待處理';renderNianhuo()":"")+
+    card("","有效訂單",live.length+" 筆",live.reduce((s,o)=>s+o.count,0)+" 道・"+money(live.reduce((s,o)=>s+o.total,0)))+
+    card("","已送達營收",money(done.reduce((s,o)=>s+o.total,0)),done.length+" 筆已送達");
+  const b=$("navNh");b.hidden=!pend.length;b.textContent=pend.length;
+  const cnt=nhCounts(),menu=(NH_CFG&&NH_CFG.menu)||[];
+  const rows=menu.filter(m=>cnt[m.id]).map(m=>`<tr><td>${esc(m.name)}</td><td class="num"><b>${cnt[m.id]}</b> 道</td></tr>`).join("");
+  $("nhPrep").innerHTML=rows?`<b>備貨統計</b>（待處理＋已聯絡＋已送達）<div class="wrap"><table>${rows}</table></div>`:"還沒有年菜訂單。";
+  const list=nhList();$("nhSum").textContent=`顯示 ${list.length} 筆`;
+  if(!list.length){$("nhBody").innerHTML='<tr><td colspan="8" class="empty">沒有訂單</td></tr>';return;}
+  $("nhBody").innerHTML=list.map(o=>{
+    const d=o.time?new Date(o.time):null,t=d?`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:"";
+    return `<tr class="r-${esc(o.status)}">
+      <td class="nw">${t}<div class="sub mono">${esc(o.orderId)}</div></td>
+      <td><span class="name">${esc(o.name)}</span><div class="sub nw">${esc(o.phone)}</div>${o.when?`<div class="sub">方便：${esc(o.when)}</div>`:""}</td>
+      <td>${esc(o.address)}${o.note?`<div class="sub">客人備註：${esc(o.note)}</div>`:""}</td>
+      <td>${esc(o.items)}<div class="sub">共 ${o.count} 道</div></td>
+      <td class="num"><b class="mono">${money(o.total)}</b></td>
+      <td><select id="ns${o.row}" class="s-${esc(o.status)}">${NH_ST.map(s=>`<option${s===o.status?" selected":""}>${esc(s)}</option>`).join("")}</select></td>
+      <td><input id="nd${o.row}" value="${esc(o.deliverAt)}" placeholder="例：2/14 上午" maxlength="60" style="width:9em"><input id="nn${o.row}" value="${esc(o.staffNote)}" placeholder="店家備註" maxlength="200" style="width:11em;margin-top:4px"></td>
+      <td><button class="sm go" onclick="saveNianhuoOrder(${o.row},'${esc(o.orderId)}')">儲存</button></td></tr>`;
+  }).join("");
+}
+async function saveNianhuoOrder(row,orderId){
+  try{
+    await api({action:"admin_nianhuo_update",row,orderId,status:$("ns"+row).value,deliverAt:$("nd"+row).value,staffNote:$("nn"+row).value});
+    const o=NH.find(x=>x.row===row);if(o){o.status=$("ns"+row).value;o.deliverAt=$("nd"+row).value;o.staffNote=$("nn"+row).value;}
+    renderNianhuo();renderNianhuoMenu();toast("已儲存 "+orderId);
+  }catch(e){toast(e.message==="row_moved"?"試算表的列有變動，已重新讀取，請再改一次":"儲存失敗："+e.message);if(e.message==="row_moved")loadNianhuo();}
+}
+function renderNianhuoMenu(){
+  if(!NH_CFG)return;const cnt=nhCounts();
+  $("nhMenu").innerHTML=NH_CFG.menu.map(m=>`<tr><td>${esc(m.name)}</td><td class="num"><input type="number" min="1" step="10" id="np-${m.id}" value="${m.price}" style="width:7em"></td><td><label><input type="checkbox" id="nso-${m.id}"${m.soldOut?" checked":""}> 售完</label></td><td class="num">${cnt[m.id]||0}</td></tr>`).join("");
+  $("nhDeadline").value=NH_CFG.deadline;$("nhPaused").checked=!!NH_CFG.paused;
+  $("nhOpen").textContent=NH_CFG.open?"目前：接單中":"目前：不接單（"+(NH_CFG.paused?"暫停中":"已過截止日")+"）";
+}
+async function saveNianhuoConfig(){
+  const prices={},soldOut={};
+  for(const m of NH_CFG.menu){const p=Math.round(Number($("np-"+m.id).value));if(!(p>0)){toast("「"+m.name+"」的價格要大於 0");return;}prices[m.id]=p;if($("nso-"+m.id).checked)soldOut[m.id]=true;}
+  try{const d=await api({action:"admin_nianhuo_config",prices,soldOut,deadline:$("nhDeadline").value,paused:$("nhPaused").checked});NH_CFG=d.config;renderNianhuoMenu();renderNianhuo();toast("已儲存，年菜訂購頁會同步更新");}
+  catch(e){toast("儲存失敗："+e.message);}
+}
+function exportNianhuo(){
+  const head=["訂單編號","時間","姓名","手機","送達地址","方便聯絡時段","訂購內容","份數","金額","狀態","約定送達","客人備註","店家備註"];
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const lines=[head.map(q).join(",")].concat(nhList().map(o=>[o.orderId,o.time?new Date(o.time).toLocaleString("zh-TW"):"",o.name,o.phone,o.address,o.when,o.items,o.count,o.total,o.status,o.deliverAt,o.note,o.staffNote].map(q).join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));a.download="年菜訂單.csv";a.click();
+}
+
 let FLAVOR_ITEMS=[],FLAVOR_LOADED=false;
 async function loadFlavorSummary(){
   $("flavorSum").textContent="讀取中…";

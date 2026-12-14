@@ -79,6 +79,7 @@ function doGet(e){
   if (action === "mystats")  return json(memberStats({ phone:p.phone }));
   if (action === "myreviews"){ const r = memberReviews({ phone:p.phone }); return json(r.ok ? r.reviews : []); }
   if (action === "posts")    return json(getPosts(p.site));
+  if (action === "nianhuo_menu") return json(nianhuoMenu_());   // 年菜品項、價格、截止（D-053）
   if (action === "draws")    return json(publicDraws());   // 公開抽獎：規則、名單（遮罩）、指紋碼、結果
   if (action === "unsub")    return unsubscribe_(p);
   return json({ ok:false, error:"unknown action" });
@@ -454,7 +455,7 @@ function doPost(e){
     if (d.action === "member_login"){ const r = findMember(d.phone); r.ok = !r.error; return json(r); }   // 登入改走 POST，手機不放網址
     if (d.action === "join")  return json(addMember(d));
     if (d.action === "order") return json(addOrder(d));
-    if (d.action === "nianhuo_order"){ try{ return json(addNianhuoOrder(d)); }catch(err){ return json({ ok:false, error:"bad request" }); } }   // 年菜訂購（D-052）
+    if (d.action === "nianhuo_order") return json(addNianhuoOrder(d));   // 年菜訂購（D-052）
     if (d.action === "review") return json(addReview(d));
     if (d.action === "review_claim") return json(claimReviews(d));
     if (d.action === "restock_interest") return json(addRestockInterest(d));
@@ -2440,7 +2441,7 @@ const COST_LEGACY = { "濾紙":"銷貨成本", "其他":"管理費用" };   // �
 const COST_CATEGORIES = [].concat(COST_GROUPS["銷貨成本"], COST_GROUPS["銷售費用"], COST_GROUPS["管理費用"], ["濾紙","其他"]);
 const ORDER_STATUSES  = ["待處理","已完成","已取消"];
 const WRITE_ACTIONS   = { admin_update_order:1, admin_add_cost:1, admin_delete_cost:1, admin_save_post:1, admin_delete_post:1, admin_upload_image:1, admin_member_update:1, admin_member_code:1, admin_points_adjust:1, admin_note_add:1, admin_note_status:1, admin_member_delete:1, admin_product_status:1,
-  admin_draw_save:1, admin_draw_delete:1, admin_draw_lock:1, admin_draw_result:1, admin_draw_notify:1 };
+  admin_draw_save:1, admin_draw_delete:1, admin_draw_lock:1, admin_draw_result:1, admin_draw_notify:1, admin_nianhuo_update:1, admin_nianhuo_config:1 };
 
 /* ----- 後台認證（2026-10-17 強化）-----
  * ① 登入：admin.html 用密碼呼叫一次 admin_login，換一張「短效憑證」（ADMIN_SESSION_HOURS 小時），之後每個請求只帶憑證，
@@ -2502,7 +2503,7 @@ const ADMIN_LOG_LABEL = {
   admin_upload_image:"上傳圖片（雲端硬碟）", admin_member_update:"修改會員資料", admin_member_code:"產生會員驗證碼", admin_points_adjust:"調整點數",
   admin_note_add:"新增客服紀錄", admin_note_status:"客服紀錄標記已處理", admin_member_delete:"刪除會員（匿名化）", admin_member_detail:"查看會員詳情",
   admin_cloudinary_sign:"取得圖片上傳簽章", admin_product_status:"改商品狀態",
-  admin_draw_save:"儲存抽獎期別", admin_draw_delete:"刪除抽獎期別", admin_draw_lock:"鎖定抽獎名單", admin_draw_result:"抽獎開獎", admin_draw_notify:"寄中獎通知"
+  admin_nianhuo_update:"改年菜訂單", admin_nianhuo_config:"改年菜設定", admin_draw_save:"儲存抽獎期別", admin_draw_delete:"刪除抽獎期別", admin_draw_lock:"鎖定抽獎名單", admin_draw_result:"抽獎開獎", admin_draw_notify:"寄中獎通知"
 };
 /* 對象摘要：訂單 → 訂單編號（沒有編號才記列號）；會員 → 會員編號。絕不記手機、姓名 */
 function adminTarget_(ss, d){
@@ -2566,6 +2567,9 @@ function adminDispatch_(ss, d){
     if (d.action === "admin_delete_post") return adminDeletePost(ss, d);
     if (d.action === "admin_upload_image") return adminUploadImage(d);
     if (d.action === "admin_cloudinary_sign") return adminCloudinarySign_();
+    if (d.action === "admin_nianhuo") return adminNianhuo(ss);
+    if (d.action === "admin_nianhuo_update") return adminNianhuoUpdate(ss, d);
+    if (d.action === "admin_nianhuo_config") return adminNianhuoConfig(d);
     if (d.action === "admin_draws") return adminDraws(ss);
     if (d.action === "admin_draw_save") return adminDrawSave(ss, d);
     if (d.action === "admin_draw_delete") return adminDrawDelete(ss, d);
@@ -3313,43 +3317,72 @@ function setupOrderDropdown(){
   }
 }
 
-/* ========================= 年菜訂購（2026-12-14，修正歷程 D-052） =========================
+/* ========================= 年菜訂購（2026-12-14，修正歷程 D-052、D-053） =========================
  * 前台 nianhuo/index.html 送 action:"nianhuo_order"。和咖啡訂單完全分開：不登入、不集點、不進 orders，
  * 寫進試算表「年菜訂單」分頁（第一次下單時自動建立）並寄 Email 通知店主。
  * 交貨：店主親自送到客人手上，送達時間另外和客人約，所以表單收「送達地址」和「方便聯絡的時段」。
- * 品項與單價以這裡為準（前端送的金額只拿來比對）；改價格、截止日要同步改 nianhuo/index.html 的 MENU 與文字。 */
+ * 系統同步（D-053）：品項、價格、售完、截止日只有一份——下面的 NH_MENU／NH_DEADLINE 是預設值，
+ *   後台「年菜」分頁改的設定存在指令碼屬性 NH_CONFIG，nhConfig_() 合併兩者。
+ *   前台用 GET action=nianhuo_menu 讀同一份設定顯示價格；下單時後端也用同一份重算金額，三邊不會對不上。 */
 const NH_TAB = "年菜訂單";
-const NH_DEADLINE = new Date("2026-12-25T23:59:59+08:00");   // 預購截止（含當天）
-const NH_MAX_QTY = 20;                                         // 單一品項最多幾份
-const NH_MENU = {
-  "shark-fin-soup": { name:"海鮮魚翅羹",       price:770 },
-  "pork-knuckle":   { name:"筍乾封肉（腿庫）", price:770 },
-  "egg-yolk-rice":  { name:"蛋黃米糕",         price:440 },
-  "pork-belly":     { name:"筍乾封肉（三層）", price:770 },
-  "buddha-jumps":   { name:"一品佛跳牆",       price:770 },
-  "chicken-soup":   { name:"何首烏雞湯",       price:770 },
-  "scallop-balls":  { name:"干貝丸（炸）",     price:440 },
-  "mutton-soup":    { name:"藥膳羊肉湯",       price:770 }
-};
-const NH_HEAD = ["建立時間", "訂單編號", "姓名", "手機", "送達地址", "方便聯絡時段", "訂購內容", "份數", "金額", "狀態", "備註"];
+const NH_DEADLINE = "2026-12-25";   // 預購截止（含當天，台灣時間）；後台可改
+const NH_MAX_QTY = 20;              // 單一品項最多幾份
+const NH_MENU = [                   // 海報價 +10%（700→770、400→440）；後台可改價、標售完
+  { id:"shark-fin-soup", name:"海鮮魚翅羹",       price:770 },
+  { id:"pork-knuckle",   name:"筍乾封肉（腿庫）", price:770 },
+  { id:"pork-belly",     name:"筍乾封肉（三層）", price:770 },
+  { id:"buddha-jumps",   name:"一品佛跳牆",       price:770 },
+  { id:"egg-yolk-rice",  name:"蛋黃米糕",         price:440 },
+  { id:"chicken-soup",   name:"何首烏雞湯",       price:770 },
+  { id:"mutton-soup",    name:"藥膳羊肉湯",       price:770 },
+  { id:"scallop-balls",  name:"干貝丸（炸）",     price:440 }
+];
+const NH_HEAD = ["建立時間", "訂單編號", "姓名", "手機", "送達地址", "方便聯絡時段", "訂購內容", "份數", "金額", "狀態", "備註", "約定送達", "店家備註", "品項明細"];
+const NH_STATUSES = ["待處理", "已聯絡", "已送達", "已取消"];
+
+/* 目前生效的設定：預設值 ＋ 後台改過的（指令碼屬性 NH_CONFIG） */
+function nhConfig_(){
+  let saved = {};
+  try{ saved = JSON.parse(PropertiesService.getScriptProperties().getProperty("NH_CONFIG") || "{}") || {}; }catch(e){ saved = {}; }
+  const prices = saved.prices || {}, soldOut = saved.soldOut || {};
+  const deadline = /^\d{4}-\d{2}-\d{2}$/.test(saved.deadline || "") ? saved.deadline : NH_DEADLINE;
+  const menu = NH_MENU.map(m => ({ id:m.id, name:m.name, price:Number(prices[m.id]) > 0 ? Math.round(Number(prices[m.id])) : m.price, soldOut:!!soldOut[m.id] }));
+  const end = new Date(deadline + "T23:59:59+08:00");
+  const paused = !!saved.paused;
+  return { menu:menu, deadline:deadline, paused:paused, open:!paused && new Date() <= end, maxQty:NH_MAX_QTY };
+}
+function nianhuoMenu_(){ const c = nhConfig_(); return { ok:true, menu:c.menu, deadline:c.deadline, open:c.open, paused:c.paused, maxQty:c.maxQty }; }
+
+function nhSheet_(ss){
+  let sh = ss.getSheetByName(NH_TAB);
+  if (!sh){ sh = ss.insertSheet(NH_TAB); sh.getRange(1, 1, 1, NH_HEAD.length).setValues([NH_HEAD]).setFontWeight("bold"); sh.setFrozenRows(1); }
+  NH_HEAD.forEach(h => ensureCol_(sh, h));   // 舊分頁缺欄位就補在最右邊
+  return sh;
+}
+function nhCols_(sh){
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+  const c = {}; NH_HEAD.forEach(h => { c[h] = head.indexOf(h) + 1; }); return c;
+}
 
 function addNianhuoOrder(d){
-  if (new Date() > NH_DEADLINE) return { ok:false, error:"closed" };
+  const cfg = nhConfig_();
+  if (!cfg.open) return { ok:false, error:"closed" };
   const key = normPhone_(d.phone);
   if (key.length < 8 || key.length > 12) return { ok:false, error:"bad phone" };
   const name = safeText_(d.name, 40), address = safeText_(d.address, 120);
   if (!name) return { ok:false, error:"bad name" };
   if (address.length < 5) return { ok:false, error:"bad address" };
-  // 品項：{ id: 份數 }，只認 NH_MENU 裡的代號，份數取整數 0～NH_MAX_QTY
+  // 品項：{ id: 份數 }，只認設定裡的代號，份數取整數 0～NH_MAX_QTY；售完的品項不收
   const want = d.items && typeof d.items === "object" ? d.items : {};
-  const lines = []; let total = 0, count = 0;
-  Object.keys(NH_MENU).forEach(id => {
-    const q = Math.floor(Number(want[id]) || 0);
-    if (q <= 0) return;
-    if (q > NH_MAX_QTY) throw new Error("too many");
-    lines.push(NH_MENU[id].name + " x" + q);
-    total += NH_MENU[id].price * q; count += q;
-  });
+  const lines = [], detail = {}; let total = 0, count = 0;
+  for (const m of cfg.menu){
+    const q = Math.floor(Number(want[m.id]) || 0);
+    if (q <= 0) continue;
+    if (q > NH_MAX_QTY) return { ok:false, error:"too_many" };
+    if (m.soldOut) return { ok:false, error:"sold_out", item:m.name };
+    lines.push(m.name + " x" + q); detail[m.id] = q;
+    total += m.price * q; count += q;
+  }
   if (!count) return { ok:false, error:"empty" };
   if (!rateLimit_("nh_" + key, 60)) return { ok:false, error:"rate_limited" };
   if (!globalCap_("nh_all", 20, 600)) return { ok:false, error:"busy" };
@@ -3361,15 +3394,19 @@ function addNianhuoOrder(d){
   const lock = LockService.getScriptLock();
   try{ lock.waitLock(15000); }catch(err){ return { ok:false, error:"busy" }; }
   try{
-    let sh = ss.getSheetByName(NH_TAB);
-    if (!sh){ sh = ss.insertSheet(NH_TAB); sh.getRange(1, 1, 1, NH_HEAD.length).setValues([NH_HEAD]).setFontWeight("bold"); sh.setFrozenRows(1); }
+    const sh = nhSheet_(ss), c = nhCols_(sh);
     const day = Utilities.formatDate(now, "Asia/Taipei", "yyyyMMdd");
-    const ids = sh.getLastRow() > 1 ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+    const ids = sh.getLastRow() > 1 ? sh.getRange(2, c["訂單編號"], sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
     const seq = ids.filter(v => v.indexOf("N" + day + "-") === 0).map(v => Number(v.split("-")[1]) || 0).reduce((a, b) => Math.max(a, b), 0) + 1;
     orderId = "N" + day + "-" + String(seq).padStart(2, "0");
+    const row = new Array(sh.getLastColumn()).fill("");
+    const put = (h, v) => { row[c[h] - 1] = v; };
+    put("建立時間", now); put("訂單編號", orderId); put("姓名", name); put("手機", phoneText); put("送達地址", address);
+    put("方便聯絡時段", when); put("訂購內容", lines.join("、")); put("份數", count); put("金額", total); put("狀態", "待處理");
+    put("備註", note); put("品項明細", JSON.stringify(detail));
     const r = sh.getLastRow() + 1;
-    sh.getRange(r, 4).setNumberFormat("@");   // 手機存成文字，開頭的 0 才不會被吃掉
-    sh.getRange(r, 1, 1, NH_HEAD.length).setValues([[now, orderId, name, phoneText, address, when, lines.join("、"), count, total, "待處理", note]]);
+    sh.getRange(r, c["手機"]).setNumberFormat("@");   // 手機存成文字，開頭的 0 才不會被吃掉
+    sh.getRange(r, 1, 1, row.length).setValues([row]);
   } finally { lock.releaseLock(); }
   const clientTotal = Number(d.total) || 0;
   try{
@@ -3378,9 +3415,53 @@ function addNianhuoOrder(d){
       "訂單編號：" + orderId, "姓名：" + name, "手機：" + phoneText, "送達地址：" + address,
       "方便聯絡時段：" + (when || "（未填）"), "內容：" + lines.join("、"), "份數：" + count, "金額：NT$ " + total,
       note ? "備註：" + note : null,
-      clientTotal && clientTotal !== total ? "⚠ 網頁送來的金額是 NT$ " + clientTotal + "，已依價格表改為 NT$ " + total : null,
-      "", "— 訂單已存入試算表「" + NH_TAB + "」分頁。記得和客人約送達時間。"
+      clientTotal && clientTotal !== total ? "⚠ 網頁送來的金額是 NT$ " + clientTotal + "，已依目前價格改為 NT$ " + total + "（可能是客人的網頁還沒更新）" : null,
+      "", "— 訂單已存入試算表「" + NH_TAB + "」分頁，也可以在管理後台「年菜」分頁處理。記得和客人約送達時間。"
     ].filter(s => s !== null).join("\n"));
   }catch(err){ /* 寄信失敗不影響訂單寫入 */ }
   return { ok:true, orderId:orderId, total:total, items:lines.join("、") };
+}
+
+/* ----- 後台（admin.html「年菜」分頁）----- */
+function adminNianhuo(ss){
+  const cfg = nhConfig_();
+  const sh = ss.getSheetByName(NH_TAB);
+  const orders = [];
+  if (sh && sh.getLastRow() > 1){
+    const c = nhCols_(sh);
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
+    const g = (r, h) => c[h] ? r[c[h] - 1] : "";
+    rows.forEach((r, i) => {
+      if (!g(r, "訂單編號") && !g(r, "姓名")) return;
+      let detail = {}; try{ detail = JSON.parse(g(r, "品項明細") || "{}") || {}; }catch(e){}
+      const t = g(r, "建立時間");
+      orders.push({ row:i + 2, time:t instanceof Date ? t.toISOString() : String(t), orderId:String(g(r, "訂單編號")), name:String(g(r, "姓名")), phone:String(g(r, "手機")),
+        address:String(g(r, "送達地址")), when:String(g(r, "方便聯絡時段")), items:String(g(r, "訂購內容")), count:Number(g(r, "份數")) || 0, total:Number(g(r, "金額")) || 0,
+        status:String(g(r, "狀態") || "待處理"), note:String(g(r, "備註")), deliverAt:String(g(r, "約定送達")), staffNote:String(g(r, "店家備註")), detail:detail });
+    });
+    orders.reverse();   // 新的在上面
+  }
+  return { ok:true, orders:orders, config:cfg, statuses:NH_STATUSES };
+}
+function adminNianhuoUpdate(ss, d){
+  const sh = ss.getSheetByName(NH_TAB);
+  const row = Math.floor(Number(d.row));
+  if (!sh || row < 2 || row > sh.getLastRow()) return { ok:false, error:"bad row" };
+  const c = nhCols_(nhSheet_(ss));
+  if (d.orderId && String(sh.getRange(row, c["訂單編號"]).getValue()) !== String(d.orderId)) return { ok:false, error:"row_moved" };   // 列被動過就不寫，請重新整理
+  if (d.status != null){ if (NH_STATUSES.indexOf(String(d.status)) < 0) return { ok:false, error:"bad status" }; sh.getRange(row, c["狀態"]).setValue(String(d.status)); }
+  if (d.deliverAt != null) sh.getRange(row, c["約定送達"]).setValue(safeText_(d.deliverAt, 60));
+  if (d.staffNote != null) sh.getRange(row, c["店家備註"]).setValue(safeText_(d.staffNote, 200));
+  return { ok:true, orderId:String(sh.getRange(row, c["訂單編號"]).getValue()) };
+}
+function adminNianhuoConfig(d){
+  const ids = NH_MENU.map(m => m.id), prices = {}, soldOut = {};
+  ids.forEach(id => {
+    const p = Math.round(Number(d.prices && d.prices[id]));
+    if (p > 0 && p < 100000) prices[id] = p;
+    if (d.soldOut && d.soldOut[id]) soldOut[id] = true;
+  });
+  const deadline = /^\d{4}-\d{2}-\d{2}$/.test(d.deadline || "") ? d.deadline : NH_DEADLINE;
+  PropertiesService.getScriptProperties().setProperty("NH_CONFIG", JSON.stringify({ prices:prices, soldOut:soldOut, deadline:deadline, paused:!!d.paused }));
+  return { ok:true, config:nhConfig_() };
 }

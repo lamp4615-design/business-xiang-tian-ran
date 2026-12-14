@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8B1A1A">
 <link rel="icon" href="https://lamp4615-design.github.io/business-xiang-tian-ran/%E7%BF%94%E8%87%AA%E5%9C%A8.png">
 <!-- 年菜訂購頁（2026-12-14，修正歷程 D-052）。手寫頁，build-seo.js 不會覆蓋這個資料夾。
-     品項與價格要和 backend/Code.gs 的 NH_MENU 一致（後端以 Code.gs 為準重算金額）；截止日同 NH_DEADLINE。 -->
+     品項、價格、售完、截止日由後端提供（GET action=nianhuo_menu，後台「年菜」分頁可改，D-053）；下面的 MENU 只是讀不到時的備用值，和 Code.gs 的 NH_MENU 預設值相同。 -->
 <style>
 :root{--red:#8B1A1A;--red-2:#A8322A;--gold:#E9B949;--gold-soft:#F7E3B0;--paper:#FBF6EC;--paper-2:#F1E8D6;--ink:#2A1C14;--ink-70:rgba(42,28,20,.74);--ink-45:rgba(42,28,20,.5);--line:rgba(139,26,26,.16);--pine:#294636;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.8 var(--sans)}
@@ -69,8 +69,8 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
     <h1>爐正宴席<br>年菜單點</h1>
     <p>八道年菜，一道一道單點，想吃哪道訂哪道。</p>
     <ul class="facts">
-      <li><b>12/25</b>預購截止</li>
-      <li><b>NT$440～770</b>每道</li>
+      <li><b id="dl1">12/25</b>預購截止</li>
+      <li><b id="range">NT$440～770</b>每道</li>
       <li><b>親送到府</b>時間另外約</li>
     </ul>
   </div>
@@ -117,7 +117,7 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
 <dl class="faq">
   <dt>怎麼收到年菜？</dt><dd>我們會親自送到您填的地址，送達的日期和時間會先和您聯繫約好。</dd>
   <dt>怎麼付款？</dt><dd>目前不需要線上付款。下單後我們會和您聯繫，確認付款方式。</dd>
-  <dt>預購到什麼時候？</dt><dd>預購到 12/25（含當天）。</dd>
+  <dt>預購到什麼時候？</dt><dd>預購到 <span id="dl2">12/25</span>（含當天）。</dd>
   <dt>訂了想修改或取消？</dt><dd>請直接回覆我們聯繫您的電話或 LINE，並告訴我們訂單編號。</dd>
 </dl>
 </main>
@@ -130,8 +130,7 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
 <script>
 (function(){
   var API="https://script.google.com/macros/s/AKfycbyZqvkluw1OoigP2Bw_KmkqyKPzlklCWHu57MGLOULH5EVI0ctTmnw5d4WZgZU7wy-iuQ/exec";
-  var DEADLINE=new Date("2026-12-25T23:59:59+08:00");
-  // 要和 backend/Code.gs 的 NH_MENU 一致（後端以 Code.gs 為準重算金額）
+  // 備用值：讀不到後端設定時才用（和 Code.gs 的 NH_MENU／NH_DEADLINE 預設值相同）。正式的價格、售完、截止日以後端為準（D-053）
   var MENU=[
     {id:"shark-fin-soup",name:"海鮮魚翅羹",price:770},
     {id:"pork-knuckle",name:"筍乾封肉（腿庫）",price:770},
@@ -142,33 +141,46 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
     {id:"mutton-soup",name:"藥膳羊肉湯",price:770},
     {id:"scallop-balls",name:"干貝丸（炸）",price:440}
   ];
-  var MAX=20,q={},closed=new Date()>DEADLINE;
+  var MAX=20,q={},open=new Date()<=new Date("2026-12-25T23:59:59+08:00");
   function $(id){return document.getElementById(id);}
   function money(n){return "NT$ "+n.toLocaleString();}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-  var list=$("menuList");
-  MENU.forEach(function(m){
-    q[m.id]=0;
-    var li=document.createElement("li");li.className="dish";li.id="d-"+m.id;
-    li.innerHTML='<img src="images/'+m.id+'.jpg" alt="'+esc(m.name)+'" width="900" height="675" loading="lazy"><div class="b"><h3>'+esc(m.name)+'</h3><div class="price">'+money(m.price)+'<small>／道</small></div>'+
-      '<div class="qty"><button type="button" class="minus" aria-label="'+esc(m.name)+' 減少一份">−</button><output aria-live="polite">0</output><span>份</span><button type="button" class="plus" aria-label="'+esc(m.name)+' 增加一份">＋</button></div></div>';
-    li.querySelector(".minus").onclick=function(){set(m.id,q[m.id]-1);};
-    li.querySelector(".plus").onclick=function(){set(m.id,q[m.id]+1);};
-    list.appendChild(li);
-  });
+  function build(){
+    var list=$("menuList");list.innerHTML="";
+    MENU.forEach(function(m){
+      if(q[m.id]==null||m.soldOut)q[m.id]=0;
+      var li=document.createElement("li");li.className="dish"+(q[m.id]>0?" on":"");li.id="d-"+m.id;
+      li.innerHTML='<img src="images/'+m.id+'.jpg" alt="'+esc(m.name)+'" width="900" height="675" loading="lazy"><div class="b"><h3>'+esc(m.name)+'</h3><div class="price">'+money(m.price)+'<small>／道</small></div>'+
+        (m.soldOut?'<div class="qty"><span style="color:var(--red);font-weight:700">已售完</span></div>':
+        '<div class="qty"'+(open?'':' style="display:none"')+'><button type="button" class="minus" aria-label="'+esc(m.name)+' 減少一份">−</button><output aria-live="polite">'+q[m.id]+'</output><span>份</span><button type="button" class="plus" aria-label="'+esc(m.name)+' 增加一份">＋</button></div>')+'</div>';
+      if(!m.soldOut){li.querySelector(".minus").onclick=function(){set(m.id,q[m.id]-1);};li.querySelector(".plus").onclick=function(){set(m.id,q[m.id]+1);};}
+      list.appendChild(li);
+    });
+    var ps=MENU.map(function(m){return m.price;});
+    $("range").textContent="NT$"+Math.min.apply(null,ps)+(Math.min.apply(null,ps)===Math.max.apply(null,ps)?"":"～"+Math.max.apply(null,ps));
+    if(!open&&$("orderForm"))$("orderBox").innerHTML='<div class="done"><strong>年菜預購目前沒有開放</strong><p>今年的預購已截止或暫停，謝謝您的支持。</p></div>';
+    render();
+  }
   function set(id,n){q[id]=Math.max(0,Math.min(MAX,n));var li=$("d-"+id);li.querySelector("output").textContent=q[id];li.classList.toggle("on",q[id]>0);render();}
   function picked(){return MENU.filter(function(m){return q[m.id]>0;});}
   function total(){return picked().reduce(function(t,m){return t+m.price*q[m.id];},0);}
   function render(){
     var p=picked(),t=total(),n=p.reduce(function(a,m){return a+q[m.id];},0);
-    $("sum").innerHTML=p.length?'<ul>'+p.map(function(m){return '<li>'+esc(m.name)+' × '+q[m.id]+'　'+money(m.price*q[m.id])+'</li>';}).join("")+'</ul><div class="tot">合計 '+money(t)+'（'+n+' 道）</div>'
+    if($("sum"))$("sum").innerHTML=p.length?'<ul>'+p.map(function(m){return '<li>'+esc(m.name)+' × '+q[m.id]+'　'+money(m.price*q[m.id])+'</li>';}).join("")+'</ul><div class="tot">合計 '+money(t)+'（'+n+' 道）</div>'
       :'<span style="color:var(--ink-45)">還沒有選品項，請在上面按「＋」選份數。</span>';
-    $("bar").style.display=p.length?"block":"none";$("barText").textContent="已選 "+n+" 道・"+money(t);
+    $("bar").style.display=p.length&&$("orderForm")?"block":"none";$("barText").textContent="已選 "+n+" 道・"+money(t);
   }
-  if(closed){
-    $("orderBox").innerHTML='<div class="done"><strong>今年的年菜預購已截止</strong><p>謝謝您的支持，明年見。</p></div>';
-    document.querySelectorAll(".qty").forEach(function(e){e.style.display="none";});
+  // 讀後端的最新設定（價格、售完、截止日）；讀不到就用上面的備用值
+  function loadConfig(){
+    return fetch(API+"?action=nianhuo_menu").then(function(r){return r.json();}).then(function(c){
+      if(!c||!c.ok||!Array.isArray(c.menu)||!c.menu.length)return;
+      MENU=c.menu.map(function(m){return {id:String(m.id),name:String(m.name),price:Number(m.price)||0,soldOut:!!m.soldOut};});
+      open=!!c.open;if(c.maxQty)MAX=Number(c.maxQty)||MAX;
+      var d=String(c.deadline||"").split("-");if(d.length===3){var t=Number(d[1])+"/"+Number(d[2]);$("dl1").textContent=t;$("dl2").textContent=t;}
+      build();
+    }).catch(function(){});
   }
+  build();loadConfig();
   $("orderForm")&&$("orderForm").addEventListener("submit",function(ev){
     ev.preventDefault();
     var msg=$("msg"),btn=$("sendBtn");
@@ -185,8 +197,8 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
       .then(function(r){
         if(!r||!r.ok){
           var e=r&&r.error;
-          msg.textContent=e==="rate_limited"?"您剛剛才送出一張訂單，請一分鐘後再試":e==="busy"?"目前下單人數較多，請稍後再試":e==="closed"?"今年的年菜預購已截止":e==="bad phone"?"請填寫正確的手機號碼":e==="bad address"?"請填寫送達地址":"訂單送出失敗，請稍後再試";
-          btn.disabled=false;btn.textContent="送出訂單";return;
+          msg.textContent=e==="rate_limited"?"您剛剛才送出一張訂單，請一分鐘後再試":e==="busy"?"目前下單人數較多，請稍後再試":e==="closed"?"年菜預購目前沒有開放":e==="sold_out"?"「"+(r.item||"有品項")+"」剛剛售完，已重新讀取菜單，請再確認一次":e==="too_many"?"單一品項最多 "+MAX+" 份，需要更多請在備註說明":e==="bad phone"?"請填寫正確的手機號碼":e==="bad address"?"請填寫送達地址":"訂單送出失敗，請稍後再試";
+          btn.disabled=false;btn.textContent="送出訂單";if(e==="sold_out"||e==="closed")loadConfig();return;
         }
         $("orderBox").innerHTML='<div class="done"><strong>訂單已送出，謝謝您！</strong><p>訂單編號：<b>'+esc(r.orderId)+'</b>（詢問時請提供）<br>'+esc(r.items)+'<br>合計 '+money(Number(r.total)||0)+'</p><p>我們會用電話或 LINE 和您聯繫，約好送達時間與付款方式。</p></div>';
         $("bar").style.display="none";location.hash="order";
