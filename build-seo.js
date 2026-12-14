@@ -572,6 +572,7 @@ const dripScript = () => `<script>
 /* ---------- sitemap.xml ---------- */
 {
   const urls = [{ loc: SITE }, { loc: SITE + "explore/" }]
+    .concat(fs.existsSync(path.join(ROOT, "nianhuo/index.html")) ? [{ loc: SITE + "nianhuo/" }] : [])   // 年菜訂購頁（手寫頁，D-052）
     .concat(drips.length ? [{ loc: DRIP_URL }] : [])
     .concat(products.map((p) => ({ loc: p._url })))
     .concat(posts.map((a) => ({ loc: a._url, lastmod: dateTW(a.time) })));

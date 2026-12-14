@@ -454,6 +454,7 @@ function doPost(e){
     if (d.action === "member_login"){ const r = findMember(d.phone); r.ok = !r.error; return json(r); }   // 登入改走 POST，手機不放網址
     if (d.action === "join")  return json(addMember(d));
     if (d.action === "order") return json(addOrder(d));
+    if (d.action === "nianhuo_order"){ try{ return json(addNianhuoOrder(d)); }catch(err){ return json({ ok:false, error:"bad request" }); } }   // 年菜訂購（D-052）
     if (d.action === "review") return json(addReview(d));
     if (d.action === "review_claim") return json(claimReviews(d));
     if (d.action === "restock_interest") return json(addRestockInterest(d));
@@ -3310,4 +3311,76 @@ function setupOrderDropdown(){
     }
     sh.getRange(2, awardedCol, n, 1).setValues(aw);
   }
+}
+
+/* ========================= 年菜訂購（2026-12-14，修正歷程 D-052） =========================
+ * 前台 nianhuo/index.html 送 action:"nianhuo_order"。和咖啡訂單完全分開：不登入、不集點、不進 orders，
+ * 寫進試算表「年菜訂單」分頁（第一次下單時自動建立）並寄 Email 通知店主。
+ * 交貨：店主親自送到客人手上，送達時間另外和客人約，所以表單收「送達地址」和「方便聯絡的時段」。
+ * 品項與單價以這裡為準（前端送的金額只拿來比對）；改價格、截止日要同步改 nianhuo/index.html 的 MENU 與文字。 */
+const NH_TAB = "年菜訂單";
+const NH_DEADLINE = new Date("2026-12-25T23:59:59+08:00");   // 預購截止（含當天）
+const NH_MAX_QTY = 20;                                         // 單一品項最多幾份
+const NH_MENU = {
+  "shark-fin-soup": { name:"海鮮魚翅羹",       price:770 },
+  "pork-knuckle":   { name:"筍乾封肉（腿庫）", price:770 },
+  "egg-yolk-rice":  { name:"蛋黃米糕",         price:440 },
+  "pork-belly":     { name:"筍乾封肉（三層）", price:770 },
+  "buddha-jumps":   { name:"一品佛跳牆",       price:770 },
+  "chicken-soup":   { name:"何首烏雞湯",       price:770 },
+  "scallop-balls":  { name:"干貝丸（炸）",     price:440 },
+  "mutton-soup":    { name:"藥膳羊肉湯",       price:770 }
+};
+const NH_HEAD = ["建立時間", "訂單編號", "姓名", "手機", "送達地址", "方便聯絡時段", "訂購內容", "份數", "金額", "狀態", "備註"];
+
+function addNianhuoOrder(d){
+  if (new Date() > NH_DEADLINE) return { ok:false, error:"closed" };
+  const key = normPhone_(d.phone);
+  if (key.length < 8 || key.length > 12) return { ok:false, error:"bad phone" };
+  const name = safeText_(d.name, 40), address = safeText_(d.address, 120);
+  if (!name) return { ok:false, error:"bad name" };
+  if (address.length < 5) return { ok:false, error:"bad address" };
+  // 品項：{ id: 份數 }，只認 NH_MENU 裡的代號，份數取整數 0～NH_MAX_QTY
+  const want = d.items && typeof d.items === "object" ? d.items : {};
+  const lines = []; let total = 0, count = 0;
+  Object.keys(NH_MENU).forEach(id => {
+    const q = Math.floor(Number(want[id]) || 0);
+    if (q <= 0) return;
+    if (q > NH_MAX_QTY) throw new Error("too many");
+    lines.push(NH_MENU[id].name + " x" + q);
+    total += NH_MENU[id].price * q; count += q;
+  });
+  if (!count) return { ok:false, error:"empty" };
+  if (!rateLimit_("nh_" + key, 60)) return { ok:false, error:"rate_limited" };
+  if (!globalCap_("nh_all", 20, 600)) return { ok:false, error:"busy" };
+  const when = safeText_(d.when, 80), note = safeText_(d.note, 200);
+  const phoneText = String(d.phone).slice(0, 20);
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const now = new Date();
+  let orderId = "";
+  const lock = LockService.getScriptLock();
+  try{ lock.waitLock(15000); }catch(err){ return { ok:false, error:"busy" }; }
+  try{
+    let sh = ss.getSheetByName(NH_TAB);
+    if (!sh){ sh = ss.insertSheet(NH_TAB); sh.getRange(1, 1, 1, NH_HEAD.length).setValues([NH_HEAD]).setFontWeight("bold"); sh.setFrozenRows(1); }
+    const day = Utilities.formatDate(now, "Asia/Taipei", "yyyyMMdd");
+    const ids = sh.getLastRow() > 1 ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+    const seq = ids.filter(v => v.indexOf("N" + day + "-") === 0).map(v => Number(v.split("-")[1]) || 0).reduce((a, b) => Math.max(a, b), 0) + 1;
+    orderId = "N" + day + "-" + String(seq).padStart(2, "0");
+    const r = sh.getLastRow() + 1;
+    sh.getRange(r, 4).setNumberFormat("@");   // 手機存成文字，開頭的 0 才不會被吃掉
+    sh.getRange(r, 1, 1, NH_HEAD.length).setValues([[now, orderId, name, phoneText, address, when, lines.join("、"), count, total, "待處理", note]]);
+  } finally { lock.releaseLock(); }
+  const clientTotal = Number(d.total) || 0;
+  try{
+    MailApp.sendEmail(NOTIFY_EMAIL, "【年菜】新訂單 " + orderId + " — " + name, [
+      "你有一筆年菜訂單：", "",
+      "訂單編號：" + orderId, "姓名：" + name, "手機：" + phoneText, "送達地址：" + address,
+      "方便聯絡時段：" + (when || "（未填）"), "內容：" + lines.join("、"), "份數：" + count, "金額：NT$ " + total,
+      note ? "備註：" + note : null,
+      clientTotal && clientTotal !== total ? "⚠ 網頁送來的金額是 NT$ " + clientTotal + "，已依價格表改為 NT$ " + total : null,
+      "", "— 訂單已存入試算表「" + NH_TAB + "」分頁。記得和客人約送達時間。"
+    ].filter(s => s !== null).join("\n"));
+  }catch(err){ /* 寄信失敗不影響訂單寫入 */ }
+  return { ok:true, orderId:orderId, total:total, items:lines.join("、") };
 }
