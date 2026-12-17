@@ -1474,7 +1474,7 @@ function myToken(){
 }
 /* 憑證失效（過期／換號碼）：清掉憑證與這台裝置上的購買紀錄快取，回到「需要驗證」畫面 */
 function tokenExpired(){saveToken("");resetOrders();clearOrdersCache();}
-/* 手機尾 4 碼不完整顯示：0972048522 → 097204xxxx */
+/* 手機尾 4 碼不完整顯示：0912345678 → 091234xxxx */
 function maskPhone(p){const d=String(p||"").replace(/\D/g,"");return d.length>4?d.slice(0,-4)+"xxxx":"xxxx";}
 async function secureApi(payload){
   const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
