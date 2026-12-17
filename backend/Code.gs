@@ -2318,7 +2318,7 @@ function syncOrderPoints(ss, sh, row){
 const SHIP_NOTICE_COL = "出貨通知時間";
 const SHIP_SKIP_MARK = "啟用前已完成（不寄）";
 // LINE 聯絡連結（沿用網站 index.html 的 LINE_URL）；要換成官方帳號連結改這裡就好
-const LINE_CONTACT_URL = "https://line.me/ti/g2/DOjQ9GWWYp5wvwiKU55CnbZsXqIKJVqyGHtDZg?utm_source=invitation&utm_medium=link_copy&utm_campaign=default";
+const LINE_CONTACT_URL = "https://lin.ee/7Vr3OPf";
 
 /* 取得「出貨通知時間」欄；第一次建立時把既有已完成訂單標成不寄（exceptRow＝正在處理的那列除外） */
 function ensureShipCol_(sh, exceptRow){

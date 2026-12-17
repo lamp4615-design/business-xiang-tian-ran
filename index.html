@@ -873,9 +873,9 @@
         <p style="margin:14px 0 0;font-size:.85rem;opacity:.75">想一次看完所有咖啡豆介紹和文章？<br><a href="explore/" style="text-decoration:underline">前往完整列表 →</a></p>
       </div>
       <div class="foot-col social">
-        <h4>加入社群</h4>
-        <p>您已被邀請加入「翔天然，翔自在」！請點選下方連結加入我們的 LINE 社群。</p>
-        <a class="line-btn" data-line-link target="_blank" rel="noopener">加入 LINE 社群 →</a>
+        <h4>LINE 官方帳號</h4>
+        <p>加「翔天然，翔自在」為 LINE 好友，有問題可以直接傳訊息問我們。</p>
+        <a class="line-btn" data-line-link target="_blank" rel="noopener">加 LINE 好友 →</a>
       </div>
     </div>
     <div class="foot-bar"><span>© 2026 翔天然 XIANG NATURAL</span><span class="latin">Clean things, easy days.</span></div>
@@ -1454,9 +1454,9 @@ async function submitJoin(){
      ① 寄驗證碼到會員登記的 Email；② 沒有 Email 時由店家給碼。
    驗證通過後後端發一張簽章憑證（30 天），存在這台裝置；之後修改都帶憑證。 */
 const CITIES=["台北市","新北市","基隆市","桃園市","新竹市","新竹縣","苗栗縣","台中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","台南市","高雄市","屏東縣","宜蘭縣","花蓮縣","台東縣","澎湖縣","金門縣","連江縣"];
-/* LINE 連結集中在這裡：頁尾「加入 LINE 社群」、購物須知的「用 LINE 聯絡我們」（data-line-link）與會員中心都讀這個常數。
-   TODO 董事會：請確認是否為 LINE 官方帳號網址（目前是 line.me/ti/g2/… 的社群邀請連結；購物須知與出貨信目前寫「LINE」；若改用官方帳號，換掉這裡與 Code.gs 的 LINE 常數即可）。 */
-const LINE_URL="https://line.me/ti/g2/DOjQ9GWWYp5wvwiKU55CnbZsXqIKJVqyGHtDZg?utm_source=invitation&utm_medium=link_copy&utm_campaign=default";
+/* LINE 連結集中在這裡：頁尾「加 LINE 好友」、購物須知的「用 LINE 聯絡我們」（data-line-link）與會員中心都讀這個常數。
+   2026-12-17 起用 LINE 官方帳號（D-056）；換帳號時改這裡、Code.gs 的 LINE_CONTACT_URL、nianhuo/index.html。 */
+const LINE_URL="https://lin.ee/7Vr3OPf";
 let memberToken="",secureData=null,secureLoading=false,ordersData=null,ordersFor="",ordersLoading=false,ordersStale=false,ordersAuto=false;
 let ORDERS_RETRY_MS=2500;   // 讀取失敗（Google 伺服器偶爾很慢或暫時出錯）時自動重試的間隔
 const ordersCacheKey=k=>"xn_orders_"+k;
