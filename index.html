@@ -1943,6 +1943,8 @@ async function loadDrawInfo(){
 }
 const drawStartTxt=d=>{const t=new Date(new Date(d.start).getTime()+8*3600e3);return (t.getUTCMonth()+1)+"/"+t.getUTCDate();};
 const drawEndTxt=d=>{const t=new Date(new Date(d.end).getTime()+8*3600e3);return (t.getUTCMonth()+1)+"/"+t.getUTCDate();};
+/* 訪客評分要在多久內加入會員才算（D-058）：平常 48 小時；離本期截止不到 48 小時，就要在截止日 23:59 前（名單截止隔天上午就鎖定） */
+const guestClaimTxt=()=>{const d=CURRENT_DRAW;if(!d)return "48 小時內";const left=new Date(d.end)-Date.now();return left>0&&left<48*3600e3?"本期 "+drawEndTxt(d)+" 23:59 截止，請在截止前":"48 小時內";};
 function pendingClaims(){try{const a=JSON.parse(localStorage.getItem(CLAIM_KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&x.code&&Date.now()-x.t<CLAIM_MS):[];}catch(e){return [];}}
 function savePendingClaims(a){try{if(a.length)localStorage.setItem(CLAIM_KEY,JSON.stringify(a.slice(-10)));else localStorage.removeItem(CLAIM_KEY);}catch(e){}}
 async function claimPending(){
@@ -2161,7 +2163,7 @@ async function showShareCard(productName, vals, reward, isGuest){
   const rw=$("shareReward");
   if(rw){
     if(reward){rw.style.display="block";rw.className="share-reward win";rw.textContent=reward;}
-    else if(isGuest){rw.style.display="block";rw.className="share-reward guest";rw.innerHTML='這筆評分先幫你留著：48 小時內在這支手機上 <button class="linklike" onclick="closeShareModal();goJoin()">加入會員</button> 或 <button class="linklike" onclick="closeShareModal();go(\'member\')">登入</button>，就會算進去、拿到 1 張抽獎券'+(CURRENT_DRAW?'（本期抽 '+CURRENT_DRAW.winners+' 位，每位送 '+esc(CURRENT_DRAW.prize)+'）':'')+'。';}
+    else if(isGuest){rw.style.display="block";rw.className="share-reward guest";rw.innerHTML='這筆評分先幫你留著：'+guestClaimTxt()+'在這支手機上 <button class="linklike" onclick="closeShareModal();goJoin()">加入會員</button> 或 <button class="linklike" onclick="closeShareModal();go(\'member\')">登入</button>，就會算進去、拿到 1 張抽獎券'+(CURRENT_DRAW?'（本期抽 '+CURRENT_DRAW.winners+' 位，每位送 '+esc(CURRENT_DRAW.prize)+'）':'')+'。';}
     else{rw.style.display="none";rw.innerHTML="";}
   }
   const p=findProductByName(productName);const pid=p?p.id:productName;

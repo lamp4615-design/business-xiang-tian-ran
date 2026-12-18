@@ -2101,6 +2101,7 @@ function publicDraws(){
     if (dr.status === DRAW_ST.open){
       const c = drawCandidates_(ss, dr);
       o.count = c.length; o.holders = Object.keys(c.reduce((m, x) => { m[x.key] = 1; return m; }, {})).length;
+      o.lockAt = new Date(drawAutoLockAt_(dr)).toISOString();   // 預定鎖定名單的時間（D-058）
     }else{
       const list = (tk[dr.id] || []).map(pubTicket_);
       o.tickets = list; o.count = list.length; o.holders = Object.keys(list.reduce((m, t) => { m[t.holder] = 1; return m; }, {})).length;
@@ -2116,8 +2117,9 @@ function clearDrawCache_(){ try{ CacheService.getScriptCache().remove("draws_pub
 /* ---- 後台 ---- */
 function adminDraws(ss){
   const tk = readDrawTickets_(ss);
-  return { ok:true, now:new Date().toISOString(), draws:readDraws_(ss).reverse().map(dr => {
+  return { ok:true, now:new Date().toISOString(), autoLock:drawTriggerOn_(), draws:readDraws_(ss).reverse().map(dr => {
     const o = drawPub_(dr); o.notifiedAt = dr.notifiedAt;
+    if (dr.status === DRAW_ST.open) o.autoLockAt = new Date(drawAutoLockAt_(dr)).toISOString();
     if (dr.status === DRAW_ST.open){
       const c = drawCandidates_(ss, dr), per = {};
       c.forEach(x => { (per[x.key] = per[x.key] || { name:maskName_(x.member.name), tail:x.member.phone.replace(/\D/g, "").slice(-3), n:0 }).n++; });
@@ -2243,6 +2245,81 @@ function adminDrawNotify(ss, d){
   });
   setDrawCells_(ss, dr, { "通知時間":new Date() });
   return { ok:true, sent:sent, noEmail:noEmail };
+}
+
+/* ---- 自動鎖定名單（2026-12-18，修正歷程 D-058）----
+   每小時的觸發器 drawHourly：「進行中」而且已經到了「截止隔天上午 DRAW_AUTOLOCK_HOUR 點」的期別，自動鎖定名單，
+   並寄信給店主（附可直接貼的公告文字、當天晚上要做的事）。後台手動「鎖定名單」照常可用，誰先誰算，不會鎖兩次。
+   為什麼等到隔天上午：截止前最後一天才評分的訪客，有一個晚上可以加入會員把評分算進去；又一定比晚上的大樂透開獎早。
+   第一次上線：部署新版本後，在 Apps Script 執行一次 setupDrawTrigger（建立每小時的觸發器）。 */
+const DRAW_AUTOLOCK_HOUR = 10;
+/* 這一期會在什麼時候自動鎖定（台北時間：截止日的隔天 DRAW_AUTOLOCK_HOUR 點） */
+function drawAutoLockAt_(dr){
+  if (!dr || !dr.end) return 0;
+  const next = Utilities.formatDate(new Date(new Date(dr.end).getTime() + 60000), "Asia/Taipei", "yyyy-MM-dd");
+  return new Date(next + "T" + ("0" + DRAW_AUTOLOCK_HOUR).slice(-2) + ":00:00+08:00").getTime();
+}
+function drawAutoLockDue_(dr, now){
+  return !!dr && dr.status === DRAW_ST.open && now > new Date(dr.end).getTime() && now >= drawAutoLockAt_(dr);
+}
+function drawTriggerOn_(){
+  try{ return ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "drawHourly"); }catch(err){ return null; }
+}
+/* 名單鎖定公告（跟後台 admin.html 的 lockAnnounce 同一段文字） */
+function drawLockAnnounce_(dr, count, holders){
+  return "【翔天然評分抽獎｜" + dr.name + "】名單已鎖定\n共 " + count + " 張券、" + holders + " 位會員參加。\n名單指紋碼（SHA-256）：\n" + dr.hash
+    + "\n開獎依據：" + dr.basis + "\n完整名單與驗算方式：" + SITE_URL + "/draw/";
+}
+function drawOwnerMail_(subject, lines){
+  try{ if (MailApp.getRemainingDailyQuota() > 0) MailApp.sendEmail(NOTIFY_EMAIL, subject, lines.join("\n")); }catch(err){ /* 寄不出去也不影響鎖定 */ }
+}
+function drawHourly(){
+  const ss = SpreadsheetApp.openById(SHEET_ID), now = Date.now();
+  const due = readDraws_(ss).filter(dr => drawAutoLockDue_(dr, now));
+  if (!due.length) return "沒有要鎖定的期別";
+  const lock = LockService.getScriptLock();
+  try{ lock.waitLock(30000); }catch(err){ return "忙碌中，下一個小時再試"; }
+  const props = PropertiesService.getScriptProperties(), out = [];
+  try{
+    due.forEach(d0 => {
+      const r = adminDrawLock(ss, { drawId:d0.id });   // 裡面會再檢查一次狀態（後台可能剛好手動鎖了）
+      if (r.ok){
+        SpreadsheetApp.flush();
+        const dr = findDraw_(ss, d0.id);
+        adminLog_(ss, "抽獎自動鎖定", "成功：" + r.count + " 張券、" + r.holders + " 位會員", "抽獎 " + d0.id);
+        drawOwnerMail_("【抽獎】" + dr.name + " 名單已自動鎖定，請在開獎前貼公告", [
+          "「" + dr.name + "」已經自動鎖定名單：共 " + r.count + " 張券、" + r.holders + " 位會員。", "",
+          "接下來要做的事：",
+          "1. 大樂透開獎前（投注 20:00 截止、20:30 開獎），把下面這段公告貼到 LINE 官方帳號、IG 或 FB，留下「名單在開獎前就公開」的時間證明。",
+          "2. 開獎後到台灣彩券官網抄號碼 → 後台「抽獎」分頁輸入期別與號碼 →「試算」→ 確認無誤再按「確認公布」（不能重抽）。",
+          "3. 按「寄中獎通知信」，沒有 Email 的得獎者請用電話或 LINE 通知。", "",
+          "──── 公告文字（整段複製）────", drawLockAnnounce_(dr, r.count, r.holders), "────────────", "",
+          "開獎依據：" + dr.basis, "抽獎頁：" + SITE_URL + "/draw/"
+        ]);
+        out.push(d0.id + " 已鎖定");
+      }else{
+        const key = "DRAW_AUTOLOCK_FAIL_" + d0.id;
+        if (!props.getProperty(key)){   // 同一期失敗只通知一次，不要每小時寄
+          props.setProperty(key, new Date().toISOString());
+          adminLog_(ss, "抽獎自動鎖定", "失敗：" + String(r.error || ""), "抽獎 " + d0.id);
+          drawOwnerMail_("【抽獎】" + d0.name + " 自動鎖定沒有成功", [
+            "「" + d0.name + "」到了自動鎖定時間，但沒有鎖定成功：", String(r.error || ""), "",
+            "請到後台「抽獎」分頁看一下；沒有任何抽獎券的話，可以直接刪掉這一期。"
+          ]);
+        }
+        out.push(d0.id + " 失敗：" + r.error);
+      }
+    });
+  } finally { lock.releaseLock(); }
+  Logger.log(out.join("\n"));
+  return out.join("\n");
+}
+/* 手動執行一次：建立每小時跑 drawHourly 的觸發器；重複執行不會重複建立 */
+function setupDrawTrigger(){
+  if (drawTriggerOn_()){ Logger.log("抽獎自動鎖定的觸發器已經存在，不用再建立"); return "已存在"; }
+  ScriptApp.newTrigger("drawHourly").timeBased().everyHours(1).create();
+  Logger.log("已建立抽獎自動鎖定觸發器（每小時檢查一次，截止隔天上午 " + DRAW_AUTOLOCK_HOUR + " 點後自動鎖定）");
+  return "已建立";
 }
 
 /* ========================= 訂單處理 → 自動加點 =========================

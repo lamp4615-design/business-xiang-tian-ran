@@ -67,6 +67,48 @@ details>summary{cursor:pointer;color:var(--pine);font-weight:700}
 .poster span{position:absolute;right:12px;bottom:10px;background:rgba(36,28,21,.72);color:#fff;font-size:.8rem;padding:2px 12px;border-radius:99px}
 footer{margin:48px 0 0;padding:24px 0;background:#294636;color:#fff;font-size:.9rem}
 footer a{color:#fff}
+.notice{background:#FFF4E0;border:1px solid #F0D49B;color:#6B4510;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:.95rem}
+.notice.hot{background:#FDE7D3;border-color:#E4892B}
+/* 示範模式（D-058）*/
+.demo-bar{position:sticky;top:0;z-index:20;background:#7a5a2f;color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:.95rem}
+.demo-bar a{color:#fff}
+.demo .lotto{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.demo .lotto input{width:52px;text-align:center;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.demo .lotto input.wide{width:180px;text-align:left}
+.demo .stp{background:var(--paper);border-radius:12px;padding:10px 14px;margin:10px 0}
+.demo .stp.off{opacity:.45;pointer-events:none}
+/* 開獎動畫（D-058）：直式版面，手機直接錄螢幕就能當短影音 */
+#show{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 18%,#3b5e45,#16241b 72%);color:#fff;display:none}
+#show.on{display:block}
+.sh-stage{position:relative;width:min(460px,100%);height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 18px 90px;text-align:center}
+.sh-stage>*{animation:shIn .45s ease both}
+@keyframes shIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.sh-eye{letter-spacing:.35em;font-size:.8rem;color:#F3B85F}
+.sh-title{font-size:1.65rem;font-weight:700;line-height:1.4}
+.sh-sub{font-size:1.02rem;color:rgba(255,255,255,.82);line-height:1.7}
+.sh-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:34vh;overflow:hidden;width:100%}
+.sh-tk{min-width:46px;padding:4px 6px;border-radius:7px;background:#FFF4E0;color:#6B4510;font-weight:700;font-size:.85rem;opacity:0;transform:translateY(10px) scale(.85);transition:opacity .3s,transform .3s,background .3s,box-shadow .3s}
+.sh-tk.in{opacity:1;transform:none}
+.sh-tk.dim{opacity:.4}
+.sh-tk.hit{background:#fff;transform:scale(1.3);box-shadow:0 0 0 4px rgba(243,184,95,.75);opacity:1}
+.sh-tk.won{background:#E4892B;color:#fff;opacity:1}
+.sh-lock{font-size:3.2rem;line-height:1;transition:transform .35s}
+.sh-lock.shut{transform:scale(1.25)}
+.sh-hash{font-family:ui-monospace,Consolas,monospace;font-size:.98rem;word-break:break-all;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.4);border-radius:12px;padding:12px 14px;min-height:4.6em;width:100%;text-align:left;letter-spacing:.04em}
+.sh-balls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.sh-ball{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#F3B85F 45%,#c7701c);color:#3a2408;font-weight:800;font-size:1.25rem;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-140px)}
+.sh-ball.sp{background:radial-gradient(circle at 35% 30%,#fff,#ee9b8f 45%,#a8322a);color:#fff;margin-left:8px}
+.sh-ball.in{animation:shDrop .65s cubic-bezier(.3,1.45,.5,1) forwards}
+@keyframes shDrop{to{opacity:1;transform:none}}
+.sh-calc{font-family:ui-monospace,Consolas,monospace;font-size:.95rem;background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;width:100%;text-align:left;line-height:1.8;min-height:8.2em}
+.sh-calc b{color:#F3B85F}
+.sh-wins{display:flex;flex-direction:column;gap:10px;width:100%}
+.sh-win{background:#FFF4E0;color:#6B4510;border-radius:14px;padding:12px 16px;opacity:0;transform:scale(.8);transition:.5s}
+.sh-win.in{opacity:1;transform:none}
+.sh-win b{font-size:1.45rem}
+.sh-ctl{position:absolute;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center}
+.sh-ctl button{font:inherit;font-weight:700;border-radius:99px;padding:8px 18px;border:1.5px solid rgba(255,255,255,.6);background:rgba(0,0,0,.25);color:#fff;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.sh-stage>*,.sh-ball.in{animation-duration:.01s}.sh-tk{transition:none}}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0983c24b22934644914ceb51ef122b23"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -91,11 +133,11 @@ footer a{color:#fff}
       <ul><li>評 1 支<b>沒評過的豆子</b> ＝ <b>1 張券</b></li>
       <li>同一支豆子再評一次，<b>不會重複累計</b></li>
       <li><b>評得越多款，券越多、中獎機會越高</b></li>
-      <li><b>先評分、後加入也可以</b>：用訪客身分評分後，<b>48 小時內</b>在同一台手機登入或加入會員，那筆評分照樣算</li>
+      <li><b>先評分、後加入也可以</b>：用訪客身分評分後，<b>48 小時內</b>在同一台手機登入或加入會員，那筆評分照樣算。<b>但截止前最後兩天才評分的，請在截止日 23:59 前加入</b>（名單截止隔天上午就鎖定，之後加入不算這一期）</li>
       <li>只有「活動期間內第一次評的豆子」才算本期的券；期間以上方「本期抽獎」為準，顯示「不限」代表之前評過的也都算</li></ul></div>
     <div class="fa" aria-hidden="true">▼</div>
     <div class="fs"><div class="fh"><span class="fn">3</span><b>公開、公正地抽獎</b></div>
-      <ul><li>活動截止 → <b>鎖定名單</b> → <b>公開名單與指紋碼</b></li>
+      <ul><li>活動截止 → 隔天上午<b>鎖定名單</b> → <b>公開名單與指紋碼</b></li>
       <li>用事先公告那一期的<b>台灣彩券大樂透開獎號碼</b>計算得獎者，我們動不了手腳</li>
       <li><b>每人每期最多中獎 1 次</b>；任何人都能在這頁自己驗算（做法見下方「為什麼說公平」）</li></ul></div>
     <div class="fa" aria-hidden="true">▼</div>
@@ -114,11 +156,14 @@ footer a{color:#fff}
       <li><b>用大樂透的開獎號碼抽</b>事先公告用哪一期大樂透。那組號碼全台公開、誰都控制不了，包括我們。</li>
       <li><b>算法公開，自己就能驗算</b>中獎券號＝把「指紋碼｜開獎號碼｜第幾次」再算一次 SHA-256，除以總券數取餘數。同一個人每期最多中一次。按下面的「自己驗算」，你的手機會從頭算一遍。</li>
     </ol>
+    <p class="muted" style="margin:4px 0 0">想先看看鎖定、開獎、驗算長什麼樣子？<a href="?demo=1">用假資料跑一次示範 →</a></p>
   </div>
 
   <div id="past"></div>
 </main>
 <footer><div class="wrap"><p><strong>翔天然，翔自在。</strong>自家烘焙精品咖啡豆，逐批手挑瑕疵豆。</p><p><a href="../">回到官網首頁</a>・<a href="../#flavor">去評分</a></p></div></footer>
+<div id="show" role="dialog" aria-modal="true" aria-label="開獎動畫"><div class="sh-stage" id="showStage"></div>
+  <div class="sh-ctl"><button type="button" id="shReplay">重播</button><button type="button" id="shClose">關閉</button></div></div>
 <script>
 const API="https://script.google.com/macros/s/AKfycbyZqvkluw1OoigP2Bw_KmkqyKPzlklCWHu57MGLOULH5EVI0ctTmnw5d4WZgZU7wy-iuQ/exec";
 const $=id=>document.getElementById(id);
@@ -152,6 +197,18 @@ async function pickWinners(hash,lotto,tickets,count,log){
 
 /* ===== 畫面 ===== */
 let DRAWS=[];
+/* 台北時間的「月/日 時:分」 */
+const mdhm=dt=>{const t=new Date(new Date(dt).getTime()+8*3600e3);return (t.getUTCMonth()+1)+"/"+t.getUTCDate()+" "+String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0");};
+const mdOf=iso=>mdhm(iso).split(" ")[0];
+/* 預定鎖定名單的時間：後端給的 lockAt；舊後端沒給就照同一規則算（截止隔天上午 10 點，台北時間，D-058） */
+const lockAtOf=d=>d.lockAt?new Date(d.lockAt):new Date(twDay(new Date(new Date(d.end).getTime()+60000).toISOString())+"T10:00:00+08:00");
+/* 截止前提醒（D-058）：訪客評分要在截止日 23:59 前加入會員才算；最後 3 天加強顯示 */
+function deadlineNotice(d){
+  const left=new Date(d.end)-Date.now();if(left<=0)return "";
+  const days=Math.floor(left/864e5),hot=left<3*864e5;
+  return '<div class="notice'+(hot?' hot':'')+'">⏰ '+(hot?'<b>只剩 '+(days<1?'最後一天':days+' 天')+'！</b>':'距離截止還有 '+days+' 天。')
+    +'用訪客身分評分的，請在 <b>'+esc(mdOf(d.end))+' 23:59 前</b>加入會員或登入，這期才算得到（名單 '+esc(mdhm(lockAtOf(d)))+' 鎖定，之後加入不算這一期）。</div>';
+}
 /* 官網把登入的會員存在 localStorage 的 xn_member（同一個網域）；已登入就不要再叫人「加入會員」 */
 const isMember=(()=>{try{const m=JSON.parse(localStorage.getItem("xn_member")||"null");return !!(m&&m.phone);}catch(e){return false;}})();
 function nowCard(d){
@@ -160,7 +217,8 @@ function nowCard(d){
     +'<div class="facts"><div><span>活動期間</span><b style="font-size:1rem">'+esc(period(d))+'</b></div>'
     +'<div><span>每位得獎者</span><b>'+esc(d.prize)+'</b></div><div><span>得獎名額</span><b>'+d.winners+' 位</b></div>'
     +'<div><span>目前</span><b>'+(d.count||0)+' 張券</b><span>'+(d.holders||0)+' 位會員參加</span></div></div>'
-    +'<p class="muted" style="margin:0">開獎依據：'+esc(d.basis)+'。截止後名單會公開在這頁。</p>'
+    +deadlineNotice(d)
+    +'<p class="muted" style="margin:0">名單預定 <b>'+esc(mdhm(lockAtOf(d)))+'</b> 鎖定、公開在這頁。開獎依據：'+esc(d.basis)+'。</p>'
     +'<div class="btns"><a class="btn" href="../#flavor">去評分拿券</a>'+(isMember?'':'<a class="btn ghost" href="../#member">加入會員（可填暱稱）</a>')+'</div></div>';
 }
 function pastCard(d,i){
@@ -177,8 +235,133 @@ function pastCard(d,i){
     +'<details style="margin-top:10px"><summary>看完整名單（'+d.count+' 張）</summary>'
     +'<div class="search"><label>找自己的券：手機末三碼 <input inputmode="numeric" maxlength="3" placeholder="例：678" oninput="findTail('+i+',this.value)"></label><span class="muted" id="find'+i+'"></span></div>'
     +'<div class="tbl"><table id="tbl'+i+'"><thead><tr><th>券號</th><th>持有人</th><th>名稱</th><th>末三碼</th><th>豆子</th><th>評分日期</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>'
-    +'<div class="btns" style="margin-top:12px"><button class="btn ghost" type="button" onclick="verify('+i+')">自己驗算</button></div><div class="vout" id="v'+i+'"></div></div>';
+    +'<div class="btns" style="margin-top:12px"><button class="btn" type="button" onclick="playShow('+i+')">'+(d.status==="已開獎"?'▶ 播放開獎動畫':'▶ 播放鎖定動畫')+'</button><button class="btn ghost" type="button" onclick="verify('+i+')">自己驗算</button></div><div class="vout" id="v'+i+'"></div></div>';
 }
+
+/* ===== 開獎動畫（D-058）=====
+   用這頁的公開資料重新算一次（跟「自己驗算」同一套），一步一步播：名單上鎖 → 指紋碼 → 大樂透號碼 → 每一次計算 → 得獎者。
+   直式版面，手機直接錄螢幕就能當短影音；畫面上只有遮罩名稱與末三碼。 */
+let SHOW_RUN=0,SHOW_LAST=-1;
+const REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function closeShow(){SHOW_RUN++;$("show").classList.remove("on");document.body.style.overflow="";}
+async function playShow(i){
+  const d=DRAWS[i];if(!d||!(d.tickets||[]).length)return;
+  SHOW_LAST=i;const run=++SHOW_RUN,st=$("showStage");
+  $("show").classList.add("on");document.body.style.overflow="hidden";
+  const wait=async ms=>{await new Promise(r=>setTimeout(r,REDUCED?Math.min(ms,250):ms));if(run!==SHOW_RUN)throw "stop";};
+  const tk=d.tickets,drawn=d.status==="已開獎";
+  const chips=cls=>'<div class="sh-grid" id="shGrid">'+tk.map(t=>'<span class="sh-tk '+(cls||'')+'" data-no="'+t.no+'">#'+t.no+'</span>').join("")+'</div>';
+  const chip=no=>st.querySelector('.sh-tk[data-no="'+no+'"]');
+  try{
+    // 1. 開場
+    st.innerHTML='<div class="sh-eye">翔天然評分抽獎</div><div class="sh-title">'+esc(d.name)+'</div>'
+      +'<div class="sh-sub">共 <b>'+d.count+'</b> 張券・<b>'+d.holders+'</b> 位會員參加<br>抽 '+d.winners+' 位，每位送 '+esc(d.prize)+'</div>';
+    await wait(2800);
+    // 2. 名單上鎖
+    st.innerHTML='<div class="sh-lock" id="shLock">🔓</div><div class="sh-title" style="font-size:1.3rem">截止後，名單先鎖定、公開</div>'+chips()+'<div class="sh-sub" id="shTxt">&nbsp;</div>';
+    const all=[...st.querySelectorAll(".sh-tk")],step=Math.max(20,Math.min(90,1600/all.length));
+    for(const c of all){c.classList.add("in");await wait(step);}
+    await wait(500);
+    $("shLock").textContent="🔒";$("shLock").classList.add("shut");
+    $("shTxt").innerHTML="名單鎖定於 "+esc(d.lockedAt?twTime(d.lockedAt):"—")+"<br>之後一個字都不能改";
+    await wait(2600);
+    // 3. 指紋碼
+    st.innerHTML='<div class="sh-title" style="font-size:1.3rem">整份名單算出「指紋碼」</div><div class="sh-sub">SHA-256，64 個字</div><div class="sh-hash" id="shHash"></div><div class="sh-sub" id="shTxt">&nbsp;</div>';
+    for(let n=0;n<=d.hash.length;n+=2){$("shHash").textContent=d.hash.slice(0,n);await wait(28);}
+    $("shTxt").textContent="名單只要改一個字，指紋碼就會完全不一樣";
+    await wait(2600);
+    if(!drawn){
+      st.innerHTML='<div class="sh-lock">🔒</div><div class="sh-title" style="font-size:1.3rem">名單已鎖定，等待開獎</div><div class="sh-sub">開獎依據：'+esc(d.basis)+'<br>完整名單在翔天然官網「評分抽獎」頁</div>';
+      return;
+    }
+    // 4. 大樂透號碼
+    const parts=String(d.lotto).split("+"),main=(parts[0]||"").split(","),sp=parts[1]||"";
+    st.innerHTML='<div class="sh-title" style="font-size:1.3rem">用大樂透的開獎號碼來抽</div><div class="sh-sub">'+esc(d.lottoIssue)+'</div>'
+      +'<div class="sh-balls">'+main.map(n=>'<span class="sh-ball">'+esc(n)+'</span>').join("")+'<span class="sh-ball sp">'+esc(sp)+'</span></div><div class="sh-sub" id="shTxt">&nbsp;</div>';
+    for(const b of st.querySelectorAll(".sh-ball")){b.classList.add("in");await wait(420);}
+    $("shTxt").textContent="號碼全台公開，誰都控制不了，包括我們";
+    await wait(2600);
+    // 5. 一步一步算
+    const log=[];await pickWinners(d.hash,d.lotto,tk,d.winners,log);
+    st.innerHTML='<div class="sh-title" style="font-size:1.2rem">一步一步算出得獎券號</div>'+chips("in dim")+'<div class="sh-calc" id="shCalc"></div>';
+    const calc=$("shCalc");
+    for(const x of log){
+      calc.innerHTML='第 <b>'+x.k+'</b> 次：SHA-256（指紋碼｜號碼｜'+x.k+'）<br>= <span id="shHex"></span>';
+      for(let n=0;n<=16;n++){$("shHex").textContent=x.h.slice(0,n)+(n<16?"":"…");await wait(35);}
+      calc.innerHTML+='<br>÷ '+tk.length+' 張，餘數 '+x.idx+' → 券號 <b>#'+x.t.no+'</b>';
+      const c=chip(x.t.no);if(c){c.classList.add("hit");c.scrollIntoView({block:"nearest"});}
+      await wait(1300);
+      calc.innerHTML+='<br>'+(x.dup?'這位已經中過，跳過':'🎉 中獎：<b>'+esc(x.t.name)+'</b>（末三碼 '+esc(x.t.tail)+'）');
+      if(c){c.classList.remove("hit");if(!x.dup)c.classList.add("won");}
+      await wait(x.dup?1600:2200);
+    }
+    // 6. 得獎者
+    const wins=(d.winnerNos||[]).map(no=>tk[no-1]).filter(Boolean);
+    st.innerHTML='<div class="sh-eye">CONGRATULATIONS</div><div class="sh-title">恭喜得獎！</div><div class="sh-wins">'
+      +wins.map(t=>'<div class="sh-win"><b>'+esc(t.name)+'</b>　末三碼 '+esc(t.tail)+'<br>券號 #'+t.no+'・'+esc(d.prize)+'</div>').join("")+'</div>'
+      +'<div class="sh-sub">完整名單與算法都在翔天然官網「評分抽獎」頁<br>任何人都能自己驗算</div>';
+    for(const w of st.querySelectorAll(".sh-win")){await wait(500);w.classList.add("in");}
+  }catch(e){if(e!=="stop")throw e;}
+}
+$("shClose").onclick=closeShow;
+$("shReplay").onclick=()=>{if(SHOW_LAST>-1)playShow(SHOW_LAST);};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("show").classList.contains("on"))closeShow();});
+
+/* ===== 示範模式（D-058）：網址加 ?demo=1。全部是假資料，只在這台瀏覽器裡算，不會連到後台、不會改到正式名單 ===== */
+const DEMO=new URLSearchParams(location.search).has("demo");
+function demoDraw(){
+  let s=20261231;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};   // 固定亂數：每次打開都是同一份假名單
+  const names=["陳○華","林○君","王○明","張○婷","李○","黃○豪","吳○芬","劉○宏","蔡○","楊○雯","許○傑","鄭○萱"];
+  const beans=["黑森林夜曲","Snow Bloom","琥珀法月","山澤花語","琉璃光","珀月霜花","香頌沁夏","阿里山(水洗)"];
+  const raw=[];
+  names.forEach(n=>{
+    const tail=String(100+Math.floor(rnd()*900)),k=1+Math.floor(rnd()*4),pool=beans.slice();
+    for(let j=0;j<k;j++){const b=pool.splice(Math.floor(rnd()*pool.length),1)[0];raw.push({name:n,tail,product:b,t:Date.UTC(2026,11,1)+Math.floor(rnd()*30*864e5)});}
+  });
+  raw.sort((a,b)=>a.t-b.t);
+  const hn={};let h=0;
+  const tickets=raw.map((x,i)=>{if(!hn[x.name])hn[x.name]=++h;return {no:i+1,holder:hn[x.name],name:x.name,tail:x.tail,product:x.product,date:twDay(new Date(x.t).toISOString())};});
+  return {id:"DEMO",name:"示範期（假資料）",start:"2026-11-30T16:00:00.000Z",end:"2026-12-31T15:59:59.000Z",winners:2,prize:"耳掛咖啡 5 包",
+    basis:"示範：自己輸入一組號碼",status:"進行中",tickets,count:tickets.length,holders:h};
+}
+function normLotto(nums,sp){
+  const a=nums.map(Number),s=Number(sp);
+  if(a.length!==6||new Set(a).size!==6||a.some(n=>!(n>=1&&n<=49))||!(s>=1&&s<=49)||a.includes(s))return "";
+  const p=n=>String(n).padStart(2,"0");
+  return a.slice().sort((x,y)=>x-y).map(p).join(",")+"+"+p(s);
+}
+function demoRender(){
+  const d=DRAWS[0],locked=d.status!=="進行中",drawn=d.status==="已開獎";
+  $("now").innerHTML='<h2 style="margin-top:20px">示範：從鎖定到開獎</h2><div class="card now demo"><b style="font-size:1.1rem">'+esc(d.name)+'</b>'
+    +'<p class="muted" style="margin:6px 0 0">共 '+d.count+' 張券、'+d.holders+' 位（假的）會員。照下面的順序按，跟正式開獎的流程一樣。</p>'
+    +'<div class="stp'+(locked?' off':'')+'"><b>① 截止後：鎖定名單</b><br><span class="muted">名單凍結、算出指紋碼，然後公開。</span><div class="btns"><button class="btn" type="button" onclick="demoLock()">鎖定名單</button></div></div>'
+    +'<div class="stp'+(!locked||drawn?' off':'')+'"><b>② 大樂透開獎後：輸入號碼</b><br><span class="muted">正式開獎時，號碼要照台灣彩券公布的抄；這裡可以按「隨便給一組」。</span>'
+    +'<div class="lotto"><input class="wide" id="dmIssue" value="示範號碼（不是真的開獎）" aria-label="期別"></div>'
+    +'<div class="lotto">號碼 '+[1,2,3,4,5,6].map(n=>'<input id="dmN'+n+'" inputmode="numeric" maxlength="2" aria-label="第 '+n+' 個號碼">').join("")+' 特別號 <input id="dmSp" inputmode="numeric" maxlength="2" aria-label="特別號"></div>'
+    +'<div class="btns"><button class="btn ghost" type="button" onclick="demoRandom()">隨便給一組</button><button class="btn" type="button" onclick="demoDrawNow()">開獎</button></div><p class="bad" id="dmErr"></p></div>'
+    +'<div class="btns"><button class="btn ghost" type="button" onclick="demoReset()">重新開始</button><a class="btn ghost" href="./">回到正式抽獎頁</a></div></div>';
+  $("past").innerHTML=locked?'<h2>示範：名單與開獎結果</h2>'+pastCard(d,0):"";
+}
+async function demoLock(){
+  const d=DRAWS[0];
+  d.lockedAt=new Date().toISOString();d.hash=await sha256Hex(listText(d,d.tickets));d.status="已鎖定";
+  demoRender();playShow(0);
+}
+function demoRandom(){
+  const pool=Array.from({length:49},(_,i)=>i+1);
+  const pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  for(let n=1;n<=6;n++)$("dmN"+n).value=pick();
+  $("dmSp").value=pick();
+}
+async function demoDrawNow(){
+  const d=DRAWS[0];
+  const lotto=normLotto([1,2,3,4,5,6].map(n=>$("dmN"+n).value),$("dmSp").value);
+  if(!lotto){$("dmErr").textContent="號碼要 6 個 1～49、不重複，再加 1 個不同的特別號";return;}
+  const w=await pickWinners(d.hash,lotto,d.tickets,d.winners);
+  Object.assign(d,{lotto,lottoIssue:$("dmIssue").value.trim()||"示範號碼",winnerNos:w.map(t=>t.no),drawnAt:new Date().toISOString(),status:"已開獎"});
+  demoRender();playShow(0);
+}
+function demoReset(){closeShow();DRAWS=[demoDraw()];demoRender();}
 function findTail(i,v){
   v=String(v||"").replace(/\D/g,"");
   const rows=Array.from($("tbl"+i).tBodies[0].rows);let n=0;
@@ -209,6 +392,13 @@ function render(list){
   $("past").innerHTML=past?'<h2>名單與開獎結果</h2>'+past:"";
 }
 (async()=>{
+  if(DEMO){
+    document.body.insertAdjacentHTML("afterbegin",'<div class="demo-bar">示範模式：這頁現在顯示的是假資料，不是正式名單。<a href="./">回到正式頁 →</a></div>');
+    document.title="示範｜評分抽獎｜翔天然";
+    const m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);
+    if(isMember)$("s1done").style.display="inline";
+    DRAWS=[demoDraw()];demoRender();$("now").scrollIntoView();return;
+  }
   let list=null;
   try{const r=await fetch(API+"?action=draws");const j=await r.json();if(Array.isArray(j))list=j;}catch(e){}
   if(!list){try{const r=await fetch("../draws.json",{cache:"no-store"});if(r.ok)list=await r.json();}catch(e){}}

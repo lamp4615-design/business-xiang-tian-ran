@@ -385,7 +385,7 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
       .lotto{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lotto input{width:52px;text-align:center}
     </style>
     <h3 style="margin-top:0">公開透明的評分抽獎</h3>
-    <p class="sub" style="line-height:1.9">流程：① 在下面建立一期（期間、名額、獎品、用哪一期大樂透開獎）→ 網站「評分抽獎」頁（<a href="https://lamp4615-design.github.io/business-xiang-tian-ran/draw/" target="_blank" rel="noopener">draw/</a>）馬上公開規則和目前張數 ② 截止後按「鎖定名單」：名單凍結、算出指紋碼並公開，<b>把公告文字貼到 LINE 官方帳號、IG 或 FB</b>（開獎前留下公開的時間證明）③ 大樂透開獎後，輸入號碼 →「試算」看結果 →「確認公布」④ 寄中獎通知信。<br>券怎麼算：期間內會員「第一次評某一支豆子」＝ 1 張；同一人每期最多中一次。鎖定後名單不能改、開獎後不能重抽。</p>
+    <p class="sub" style="line-height:1.9">流程：① 在下面建立一期（期間、名額、獎品、用哪一期大樂透開獎）→ 網站「評分抽獎」頁（<a href="https://lamp4615-design.github.io/business-xiang-tian-ran/draw/" target="_blank" rel="noopener">draw/</a>）馬上公開規則和目前張數 ② 截止隔天上午 10 點自動鎖定名單（也可以截止後自己按「鎖定名單」）：名單凍結、算出指紋碼並公開，<b>把公告文字貼到 LINE 官方帳號、IG 或 FB</b>（開獎前留下公開的時間證明）③ 大樂透開獎後，輸入號碼 →「試算」看結果 →「確認公布」④ 寄中獎通知信。<br>券怎麼算：期間內會員「第一次評某一支豆子」＝ 1 張；同一人每期最多中一次。鎖定後名單不能改、開獎後不能重抽。</p>
     <div class="form" id="dwForm">
       <label>名稱<input id="dwName" placeholder="例：第一期評分抽獎"></label>
       <label>開始日（第一期可留空＝之前累積的券都算）<input id="dwStart" type="date"></label>
@@ -1346,7 +1346,7 @@ function copyText(text){
 }
 async function loadDraws(){
   $("dwSum").textContent="讀取中…";
-  try{const d=await api({action:"admin_draws"});DRAWS=d.draws||[];DRAW_LOADED=true;$("dwSum").textContent="";renderDraws();if(!DRAW_EDIT)resetDrawForm();}
+  try{const d=await api({action:"admin_draws"});DRAWS=d.draws||[];DRAW_AUTO=d.autoLock;DRAW_LOADED=true;$("dwSum").textContent="";renderDraws();if(!DRAW_EDIT)resetDrawForm();}
   catch(e){$("dwSum").textContent="";$("dwList").innerHTML='<p class="sub">讀取失敗：'+esc(e.message)+(e.message==="unknown admin action"?'（後台程式還沒更新：請把新的 Code.gs 貼進 Apps Script 並重新部署）':'')+'</p>';}
 }
 // 新增時的預設：接在上一期截止日的隔天；第一期從下個月 1 號算。截止日＝3 個月後的月底（一季一期）
@@ -1420,6 +1420,15 @@ function winnerTable(list,real){
   return '<table><thead><tr><th>券號</th><th>公開名稱</th><th>末三碼</th><th>評分的豆子</th>'+(real?'<th>本名／暱稱</th><th>手機</th><th>Email</th>':'')+'</tr></thead><tbody>'
     +list.filter(Boolean).map(w=>'<tr><td>#'+w.no+'</td><td>'+esc(w.name)+'</td><td>'+esc(w.tail)+'</td><td>'+esc(w.product)+'</td>'+(real?'<td>'+esc(w.realName)+'</td><td>'+esc(w.phone)+'</td><td>'+(w.email?esc(w.email):'<span class="sub">沒有 Email</span>')+'</td>':'')+'</tr>').join("")+'</tbody></table>';
 }
+/* 自動鎖定（D-058）：後端每小時檢查，截止隔天上午 10 點後自動鎖定並寄信給你。DRAW_AUTO：true＝觸發器已建立、false＝還沒建立、undefined＝後端還是舊版 */
+let DRAW_AUTO;
+function autoLockNote(d){
+  if(DRAW_AUTO===undefined||!d.autoLockAt)return "";
+  const t=new Date(d.autoLockAt),when=(t.getMonth()+1)+"/"+t.getDate()+" "+String(t.getHours()).padStart(2,"0")+":00";
+  return DRAW_AUTO
+    ?'<div class="sub" style="margin-top:6px">⏱ 自動鎖定：<b>'+when+'</b> 之後的一小時內會自動鎖定名單，並寄信給你（附公告文字）。想早一點鎖，截止後也可以自己按「鎖定名單」。</div>'
+    :'<div class="sub" style="margin-top:6px;color:#b4452f">⚠ 自動鎖定還沒開：到 Apps Script 上方選 <b>setupDrawTrigger</b> → 執行一次。沒開的話，請記得在 '+when+' 左右自己按「鎖定名單」。</div>';
+}
 function renderDraws(){
   if(!DRAWS.length){$("dwList").innerHTML='<p class="sub">還沒有任何一期。用上面的表單建立第一期。</p>';return;}
   const now=Date.now();
@@ -1432,7 +1441,8 @@ function renderDraws(){
       const ended=now>new Date(d.end).getTime();
       if(d.top&&d.top.length)h+='<details><summary class="sub">券最多的會員（前 20 位，遮罩後）</summary><div class="sub">'+d.top.map(x=>esc(x.name)+'（'+esc(x.tail)+'）'+x.n+' 張').join("、")+'</div></details>';
       h+='<div class="tools" style="margin-top:8px"><button class="sm" onclick="editDraw(\''+d.id+'\')">編輯</button><button class="sm" onclick="deleteDraw(\''+d.id+'\')">刪除</button>'
-        +(ended?'<button class="pri" onclick="lockDraw(\''+d.id+'\')">鎖定名單</button>':'<span class="sub">截止後（'+dwDay(d.end)+' 23:59 以後）才能鎖定名單</span>')+'</div>';
+        +(ended?'<button class="pri" onclick="lockDraw(\''+d.id+'\')">鎖定名單</button>':'<span class="sub">截止後（'+dwDay(d.end)+' 23:59 以後）才能鎖定名單</span>')+'</div>'
+        +autoLockNote(d);
     }
     if(d.status!=="進行中"){
       h+='<div class="sub">名單鎖定於 '+dwTime(d.lockedAt)+'，指紋碼：</div><span class="hash">'+esc(d.hash)+'</span>';
