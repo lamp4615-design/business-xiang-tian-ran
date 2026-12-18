@@ -77,51 +77,56 @@ footer a{color:#fff}
 .demo .lotto input.wide{width:180px;text-align:left}
 .demo .stp{background:var(--paper);border-radius:12px;padding:10px 14px;margin:10px 0}
 .demo .stp.off{opacity:.45;pointer-events:none}
-/* 開獎動畫（D-058）：直式版面，手機直接錄螢幕就能當短影音 */
-#show{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 18%,#3b5e45,#16241b 72%);color:#fff;display:none}
+/* 開獎動畫（D-058／D-059／D-060）：大小都用 em，跟著 --shs 縮放。手機直式 16px；電腦橫式依視窗高度放大（最多 30px），名單格子也攤開來排 */
+#show{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 18%,#3b5e45,#16241b 72%);color:#fff;display:none;font-size:var(--shs,16px)}
 #show.on{display:block}
-.sh-stage{position:relative;width:min(460px,100%);height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:76px 18px 90px;text-align:center}
-.sh-stage>*{animation:shIn .45s ease both}
+.sh-stage{position:relative;width:min(29em,100%);height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:4.4em 1.1em calc(64px + 1em);text-align:center}
+#show.wide .sh-stage{width:min(56em,96vw)}
+.sh-stage>*{animation:shIn .45s ease both;max-width:100%}
+#show.wide .sh-hash,#show.wide .sh-calc,#show.wide .sh-wins,#show.wide .sh-sub{max-width:30em}
 @keyframes shIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.sh-eye{letter-spacing:.35em;font-size:.8rem;color:#F3B85F}
-.sh-title{font-size:1.65rem;font-weight:700;line-height:1.4}
-.sh-sub{font-size:1.02rem;color:rgba(255,255,255,.82);line-height:1.7}
-.sh-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:34vh;overflow:hidden;width:100%}
-.sh-tk{min-width:46px;padding:4px 6px;border-radius:7px;background:#FFF4E0;color:#6B4510;font-weight:700;font-size:.85rem;opacity:0;transform:translateY(10px) scale(.85);transition:opacity .3s,transform .3s,background .3s,box-shadow .3s}
+.sh-eye{letter-spacing:.35em;font-size:.8em;color:#F3B85F}
+.sh-title{font-size:1.65em;font-weight:700;line-height:1.4}
+.sh-sub{font-size:1.02em;color:rgba(255,255,255,.82);line-height:1.7}
+.sh-grid{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center;max-height:34vh;overflow:hidden;width:100%}
+.sh-tk{min-width:3.4em;padding:.3em .45em;border-radius:.5em;background:#FFF4E0;color:#6B4510;font-weight:700;font-size:.85em;opacity:0;transform:translateY(10px) scale(.85);transition:opacity .3s,transform .3s,background .3s,box-shadow .3s}
 .sh-tk.in{opacity:1;transform:none}
 .sh-tk.dim{opacity:.4}
-.sh-tk.hit{background:#fff;transform:scale(1.3);box-shadow:0 0 0 4px rgba(243,184,95,.75);opacity:1}
+.sh-tk.hit{background:#fff;transform:scale(1.3);box-shadow:0 0 0 .3em rgba(243,184,95,.75);opacity:1}
 .sh-tk.won{background:#E4892B;color:#fff;opacity:1}
-.sh-lock{font-size:3.2rem;line-height:1;transition:transform .35s}
+.sh-tk.spin{background:#fff;box-shadow:0 0 0 .22em #F3B85F;opacity:1;transform:scale(1.18)}
+.sh-lock{font-size:3.2em;line-height:1;transition:transform .35s}
 .sh-lock.shut{transform:scale(1.25)}
-.sh-hash{font-family:ui-monospace,Consolas,monospace;font-size:.98rem;word-break:break-all;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.4);border-radius:12px;padding:12px 14px;min-height:4.6em;width:100%;text-align:left;letter-spacing:.04em}
-.sh-balls{display:flex;gap:5px;justify-content:center;flex-wrap:nowrap}
-.sh-ball{flex:none;width:min(50px,calc((100vw - 84px) / 7));height:min(50px,calc((100vw - 84px) / 7));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#F3B85F 45%,#c7701c);color:#3a2408;font-weight:800;font-size:1.25rem;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-140px)}
-.sh-ball.sp{background:radial-gradient(circle at 35% 30%,#fff,#ee9b8f 45%,#a8322a);color:#fff;margin-left:4px}
+.sh-hash{font-family:ui-monospace,Consolas,monospace;font-size:.98em;word-break:break-all;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.4);border-radius:.75em;padding:.75em .9em;min-height:4.6em;width:100%;text-align:left;letter-spacing:.04em}
+.sh-balls{display:flex;gap:.3em;justify-content:center;flex-wrap:nowrap}
+.sh-ball{flex:none;width:min(2.5em,calc((100vw - 84px) / 7));height:min(2.5em,calc((100vw - 84px) / 7));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#F3B85F 45%,#c7701c);color:#3a2408;font-weight:800;font-size:1.25em;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-140px)}
+.sh-ball.sp{background:radial-gradient(circle at 35% 30%,#fff,#ee9b8f 45%,#a8322a);color:#fff;margin-left:.2em}
 .sh-ball.in{animation:shDrop .65s cubic-bezier(.3,1.45,.5,1) forwards}
 @keyframes shDrop{to{opacity:1;transform:none}}
-.sh-calc{font-family:ui-monospace,Consolas,monospace;font-size:.95rem;background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px;width:100%;text-align:left;line-height:1.8;min-height:8.2em}
+.sh-calc{font-family:ui-monospace,Consolas,monospace;font-size:.95em;background:rgba(255,255,255,.08);border-radius:.75em;padding:.75em .9em;width:100%;text-align:left;line-height:1.8;min-height:8.2em}
 .sh-calc b{color:#F3B85F}
-.sh-wins{display:flex;flex-direction:column;gap:10px;width:100%}
-.sh-win{background:#FFF4E0;color:#6B4510;border-radius:14px;padding:12px 16px;opacity:0;transform:perspective(700px) rotateY(90deg);transition:transform .7s cubic-bezier(.2,1.3,.4,1),opacity .3s}
+.sh-wins{display:flex;flex-direction:column;gap:.6em;width:100%}
+.sh-win{background:#FFF4E0;color:#6B4510;border-radius:.9em;padding:.75em 1em;opacity:0;transform:perspective(700px) rotateY(90deg);transition:transform .7s cubic-bezier(.2,1.3,.4,1),opacity .3s}
 .sh-win.in{opacity:1;transform:none}
-.sh-win b{font-size:1.45rem}
-.sh-ctl{position:absolute;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center;z-index:4;transition:opacity .4s}
+.sh-win b{font-size:1.45em}
+.sh-ctl{position:absolute;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center;z-index:4;transition:opacity .4s;font-size:16px}
+.sh-ctl button{font:inherit;font-weight:700;border-radius:99px;padding:8px 18px;border:1.5px solid rgba(255,255,255,.6);background:rgba(0,0,0,.25);color:#fff;cursor:pointer}
 #show.idle .sh-ctl{opacity:0;pointer-events:none}
 #show.idle{cursor:none}
-.sh-top{position:absolute;top:16px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.8rem;letter-spacing:.2em;color:#F3B85F;z-index:2;min-height:40px}
-.sh-top b{color:#fff;font-size:1.05rem;letter-spacing:.1em}
-.sh-top i{display:flex;gap:6px}
-.sh-top em{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
+.sh-top{position:absolute;top:1em;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:.3em;font-size:.8em;letter-spacing:.2em;color:#F3B85F;z-index:2;min-height:2.5em}
+.sh-top b{color:#fff;font-size:1.3em;letter-spacing:.1em}
+.sh-top i{display:flex;gap:.45em}
+.sh-top em{width:1.7em;height:.3em;border-radius:2px;background:rgba(255,255,255,.25)}
 .sh-top em.on{background:#F3B85F}
 #shFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.sh-count{font-size:7rem;font-weight:800;color:#F3B85F;animation:shPop .8s ease both}
+.sh-count{font-size:7em;font-weight:800;color:#F3B85F;animation:shPop .8s ease both}
 @keyframes shPop{from{transform:scale(1.8);opacity:0}30%{opacity:1}to{transform:scale(.9);opacity:.85}}
-.sh-tk.spin{background:#fff;box-shadow:0 0 0 3px #F3B85F;opacity:1;transform:scale(1.18)}
-.sh-mono{font-family:ui-monospace,Consolas,monospace;font-size:1.15rem;color:#F3B85F;letter-spacing:.05em}
-.sh-logo{width:88px;height:88px;border-radius:50%;background:#fff;padding:6px;object-fit:contain}
-.sh-end{display:flex;flex-direction:column;gap:6px;font-size:.98rem;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 18px;line-height:1.6}
-.sh-ctl button{font:inherit;font-weight:700;border-radius:99px;padding:8px 18px;border:1.5px solid rgba(255,255,255,.6);background:rgba(0,0,0,.25);color:#fff;cursor:pointer}
+.sh-mono{font-family:ui-monospace,Consolas,monospace;font-size:1.15em;color:#F3B85F;letter-spacing:.05em}
+.sh-logo{width:4.6em;height:4.6em;border-radius:50%;background:#fff;padding:.35em;object-fit:contain}
+.sh-qrs{display:flex;gap:1.1em;justify-content:center}
+.sh-qr{background:#fff;color:#1f3a2a;border-radius:.8em;padding:.55em .55em .5em;width:8.8em;white-space:nowrap;font-size:.88em;font-weight:700;line-height:1.35}
+.sh-qr img{display:block;width:100%;height:auto;margin-bottom:.35em;image-rendering:pixelated}
+.sh-qr span{display:block;font-weight:400;font-size:.82em;color:#4d6455}
 @media (prefers-reduced-motion:reduce){.sh-stage>*,.sh-ball.in,.sh-count{animation-duration:.01s}.sh-tk,.sh-win{transition:none}}
 </style>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0983c24b22934644914ceb51ef122b23"}'></script><!-- End Cloudflare Web Analytics -->
@@ -177,7 +182,7 @@ footer a{color:#fff}
 </main>
 <footer><div class="wrap"><p><strong>翔天然，翔自在。</strong>自家烘焙精品咖啡豆，逐批手挑瑕疵豆。</p><p><a href="../">回到官網首頁</a>・<a href="../#flavor">去評分</a></p></div></footer>
 <div id="show" role="dialog" aria-modal="true" aria-label="開獎動畫"><div class="sh-top" id="shTop"></div><canvas id="shFx"></canvas><div class="sh-stage" id="showStage"></div>
-  <div class="sh-ctl"><button type="button" id="shReplay">重播</button><button type="button" id="shClose">關閉</button></div></div>
+  <div class="sh-ctl"><button type="button" id="shReplay">重播</button><button type="button" id="shFull" hidden>全螢幕</button><button type="button" id="shClose">關閉</button></div></div>
 <script>
 const API="https://script.google.com/macros/s/AKfycbyZqvkluw1OoigP2Bw_KmkqyKPzlklCWHu57MGLOULH5EVI0ctTmnw5d4WZgZU7wy-iuQ/exec";
 const $=id=>document.getElementById(id);
@@ -311,7 +316,19 @@ async function officialCheck(d,i){
    跑馬燈只是畫面效果，停在哪一張是上面算出來的，不是亂數。 */
 let SHOW_RUN=0,SHOW_LAST=-1;
 const REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function closeShow(){SHOW_RUN++;$("show").classList.remove("on","idle");document.body.style.overflow="";fxStop();}
+function closeShow(){SHOW_RUN++;$("show").classList.remove("on","idle");document.body.style.overflow="";fxStop();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+/* 大小（D-060）：手機直式維持原樣；電腦橫式依視窗高度放大、名單攤開排。按「全螢幕」最大 */
+function sizeShow(){
+  const s=$("show"),w=innerWidth,h=innerHeight,wide=w>=700&&w>h*.9;
+  s.classList.toggle("wide",wide);
+  s.style.setProperty("--shs",(wide?Math.max(16,Math.min(30,h/34)):16).toFixed(1)+"px");
+}
+addEventListener("resize",sizeShow);
+if(document.fullscreenEnabled&&$("show").requestFullscreen){
+  $("shFull").hidden=false;
+  $("shFull").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else $("show").requestFullscreen().catch(()=>{});};
+  document.addEventListener("fullscreenchange",()=>{$("shFull").textContent=document.fullscreenElement?"結束全螢幕":"全螢幕";sizeShow();});
+}
 /* 按鈕自動隱藏：2.5 秒沒動就藏起來 */
 let IDLE_T=0;
 function wake(){const s=$("show");s.classList.remove("idle");clearTimeout(IDLE_T);IDLE_T=setTimeout(()=>s.classList.add("idle"),2500);}
@@ -345,7 +362,7 @@ async function appearOf(d){
 async function playShow(i){
   const d=DRAWS[i];if(!d||!(d.tickets||[]).length)return;
   SHOW_LAST=i;const run=++SHOW_RUN,st=$("showStage"),top=$("shTop");
-  fxStop();$("show").classList.add("on");document.body.style.overflow="hidden";wake();
+  fxStop();sizeShow();$("show").classList.add("on");document.body.style.overflow="hidden";wake();
   const wait=async ms=>{await new Promise(r=>setTimeout(r,REDUCED?Math.min(ms,250):ms));if(run!==SHOW_RUN)throw "stop";};
   const tk=d.tickets,drawn=d.status==="已開獎";
   const steps=drawn?["名單鎖定","指紋碼","開獎號碼","計算得獎券","恭喜得獎"]:["名單鎖定","指紋碼","指定開獎"];
@@ -362,7 +379,7 @@ async function playShow(i){
     await wait(2600);
     // 1. 名單上鎖
     step(1);
-    st.innerHTML='<div class="sh-lock" id="shLock">🔓</div><div class="sh-title" style="font-size:1.3rem">截止後，名單先鎖定、公開</div>'+chips()+'<div class="sh-sub" id="shTxt">&nbsp;</div>';
+    st.innerHTML='<div class="sh-lock" id="shLock">🔓</div><div class="sh-title" style="font-size:1.3em">截止後，名單先鎖定、公開</div>'+chips()+'<div class="sh-sub" id="shTxt">&nbsp;</div>';
     const all=[...st.querySelectorAll(".sh-tk")],gap=Math.max(20,Math.min(90,1600/all.length));
     for(const c of all){c.classList.add("in");await wait(gap);}
     await wait(500);
@@ -371,14 +388,14 @@ async function playShow(i){
     await wait(2600);
     // 2. 指紋碼
     step(2);
-    st.innerHTML='<div class="sh-title" style="font-size:1.3rem">整份名單算出「指紋碼」</div><div class="sh-sub">SHA-256，64 個字</div><div class="sh-hash" id="shHash"></div><div class="sh-sub" id="shTxt">&nbsp;</div>';
+    st.innerHTML='<div class="sh-title" style="font-size:1.3em">整份名單算出「指紋碼」</div><div class="sh-sub">SHA-256，64 個字</div><div class="sh-hash" id="shHash"></div><div class="sh-sub" id="shTxt">&nbsp;</div>';
     for(let n=0;n<=d.hash.length;n+=2){$("shHash").textContent=d.hash.slice(0,n);await wait(28);}
     $("shTxt").textContent="名單只要改一個字，指紋碼就會完全不一樣";
     await wait(2600);
     if(!drawn){
       // 3.（還沒開獎）指定哪一期
       step(3);
-      st.innerHTML='<div class="sh-lock">🎱</div><div class="sh-title" style="font-size:1.3rem">名單已鎖定，等待開獎</div><div class="sh-sub">開獎用<br><b>'+esc(lottoText(d))+'</b></div><div class="sh-sub">號碼全台公開，誰都控制不了，包括我們</div>';
+      st.innerHTML='<div class="sh-lock">🎱</div><div class="sh-title" style="font-size:1.3em">名單已鎖定，等待開獎</div><div class="sh-sub">開獎用<br><b>'+esc(lottoText(d))+'</b></div><div class="sh-sub">號碼全台公開，誰都控制不了，包括我們</div>';
       await wait(4200);
       return endCard();
     }
@@ -387,7 +404,7 @@ async function playShow(i){
     const parts=String(d.lotto).split("+"),sorted=(parts[0]||"").split(","),sp=parts[1]||"";
     const ap=await appearP,p2=n=>String(n).padStart(2,"0");
     const order=ap?ap.slice(0,6).map(p2):sorted,spN=ap?p2(ap[6]):sp;
-    st.innerHTML='<div class="sh-title" style="font-size:1.3rem">用大樂透的開獎號碼來抽</div><div class="sh-sub">'+esc(d.lottoIssue)+(ap?'<br><small>照開獎時的開球順序</small>':'')+'</div>'
+    st.innerHTML='<div class="sh-title" style="font-size:1.3em">用大樂透的開獎號碼來抽</div><div class="sh-sub">'+esc(d.lottoIssue)+(ap?'<br><small>照開獎時的開球順序</small>':'')+'</div>'
       +'<div class="sh-balls">'+order.map(n=>'<span class="sh-ball">'+esc(n)+'</span>').join("")+'<span class="sh-ball sp">'+esc(spN)+'</span></div><div class="sh-sub" id="shTxt">&nbsp;</div>';
     for(const b of st.querySelectorAll(".sh-ball")){b.classList.add("in");await wait(650);}
     await wait(600);
@@ -396,7 +413,7 @@ async function playShow(i){
     // 4. 一步一步算：先算出數字 → 跑馬燈 → 停在算出來的券
     step(4);
     const log=[];await pickWinners(d.hash,d.lotto,tk,d.winners,log);
-    st.innerHTML='<div class="sh-title" style="font-size:1.2rem">一步一步算出得獎券號</div>'+chips("in dim")+'<div class="sh-calc" id="shCalc"></div>';
+    st.innerHTML='<div class="sh-title" style="font-size:1.2em">一步一步算出得獎券號</div>'+chips("in dim")+'<div class="sh-calc" id="shCalc"></div>';
     const calc=$("shCalc"),list=[...st.querySelectorAll(".sh-tk")];
     for(const x of log){
       calc.innerHTML='第 <b>'+x.k+'</b> 次：SHA-256（指紋碼｜號碼｜'+x.k+'）<br>= <span id="shHex"></span><span id="shRest"></span>';
@@ -430,8 +447,9 @@ async function playShow(i){
   async function endCard(){
     step(0);
     st.innerHTML='<img class="sh-logo" src="../%E7%BF%94%E8%87%AA%E5%9C%A8.png" alt="翔天然">'
-      +'<div class="sh-title">翔天然，翔自在</div><div class="sh-sub">自家烘焙精品咖啡豆・逐批手挑瑕疵豆</div>'
-      +'<div class="sh-end"><div>每評一支沒評過的豆子＝1 張抽獎券</div><div>名單與驗算：官網「評分抽獎」頁</div><div>LINE 官方帳號：lin.ee/7Vr3OPf</div></div>';
+      +'<div class="sh-title">翔天然，翔自在</div><div class="sh-sub">自家烘焙精品咖啡豆・逐批手挑瑕疵豆<br>每評一支沒評過的豆子＝1 張抽獎券</div>'
+      +'<div class="sh-qrs"><div class="sh-qr"><img src="qr-line.svg" alt="加 LINE 好友的 QR code">加 LINE 好友<span>有問題直接傳訊息</span></div>'
+      +'<div class="sh-qr"><img src="qr-draw.svg" alt="評分抽獎頁的 QR code">名單與驗算<span>官網評分抽獎頁</span></div></div>';
   }
 }
 $("shClose").onclick=closeShow;
