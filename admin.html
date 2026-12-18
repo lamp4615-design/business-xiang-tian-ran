@@ -1408,8 +1408,49 @@ async function notifyDraw(id,again){
     else toast("寄送失敗："+e.message);
   }
 }
+/* ---- 指定哪一期大樂透、抓官方號碼（D-059）----
+   規則跟 Code.gs 的 drawLottoDate_ 一樣：鎖定之後的第一個開獎日（每週二、五；開獎日 18:00 以後鎖定就算下一期）。
+   台灣彩券的公開開獎資料允許網頁直接讀，所以「抓官方號碼」是從這台瀏覽器直接去台灣彩券抓，不經過後端。 */
+const TL_API="https://api.taiwanlottery.com/TLCAPIWeB/Lottery/Lotto649Result",TL_PAGE="https://www.taiwanlottery.com/lotto/result/lotto649/";
+const WEEK_TW=["日","一","二","三","四","五","六"];
+function lottoDateAfter(ms){
+  const tw=new Date(ms+8*3600e3),isDay=d=>d.getUTCDay()===2||d.getUTCDay()===5;
+  let day=new Date(Date.UTC(tw.getUTCFullYear(),tw.getUTCMonth(),tw.getUTCDate()));
+  if(!(isDay(day)&&tw.getUTCHours()<18)){do{day=new Date(day.getTime()+864e5);}while(!isDay(day));}
+  return day.toISOString().slice(0,10);
+}
+const lottoDateOf=d=>d.lottoDate||(d.lockedAt?lottoDateAfter(new Date(d.lockedAt).getTime()):"");
+const lottoDay=day=>day.replace(/-/g,"/")+"（"+WEEK_TW[new Date(day+"T00:00:00Z").getUTCDay()]+"）";
+function lottoText(d){
+  const day=lottoDateOf(d);if(!day)return d.basis;
+  return lottoDay(day)+"晚上開獎的台灣彩券大樂透（"+(d.lottoPeriod?"預計第 "+d.lottoPeriod+" 期；":"")+"當天停開就用之後的第一期）";
+}
+async function tlFetch(q){
+  const r=await fetch(TL_API+"?"+q+"&pageNum=1&pageSize=50");if(!r.ok)throw new Error("台灣彩券網站回應 "+r.status);
+  const j=await r.json();
+  return ((j.content||{}).lotto649Res||[]).map(x=>({period:String(x.period),date:String(x.lotteryDate||"").slice(0,10),size:x.drawNumberSize||[]})).filter(x=>x.size.length===7);
+}
+async function tlResultFor(day){
+  let all=await tlFetch("month="+day.slice(0,7));
+  if(!all.some(x=>x.date>=day)){const n=new Date(day.slice(0,7)+"-01T00:00:00Z");n.setUTCMonth(n.getUTCMonth()+1);all=all.concat(await tlFetch("month="+n.toISOString().slice(0,7)));}
+  return all.filter(x=>x.date>=day).sort((a,b)=>a.date<b.date?-1:1)[0]||null;
+}
+async function fetchLotto(id){
+  const d=DRAWS.find(x=>x.id===id),day=d&&lottoDateOf(d);
+  if(!day){toast("這一期沒有指定開獎日，請到台灣彩券官網查號碼自己輸入");return;}
+  toast("向台灣彩券查詢中…");
+  try{
+    const res=await tlResultFor(day);
+    if(!res){toast("台灣彩券還沒公布 "+lottoDay(day)+" 的號碼（通常晚上 20:45 以後才有）");return;}
+    const set=(k,v)=>{const el=$("dl_"+k+"_"+id);if(el)el.value=v;};
+    set("issue",res.period+" 期（"+res.date.replace(/-/g,"/")+"）");
+    res.size.slice(0,6).forEach((n,i)=>set("n"+(i+1),String(n).padStart(2,"0")));set("sp",String(res.size[6]).padStart(2,"0"));
+    const note=(res.date!==day?"（"+lottoDay(day)+" 停開，改用之後第一期）":"")+(d.lottoPeriod&&d.lottoPeriod!==res.period?"（預計期別 "+d.lottoPeriod+"，實際 "+res.period+"，以開獎日為準）":"");
+    toast("已帶入大樂透 "+res.period+" 期的官方號碼"+note+"，請按「試算」");
+  }catch(e){toast("抓不到（"+e.message+"）：請到台灣彩券官網查號碼自己輸入");}
+}
 function lockAnnounce(d){
-  return "【翔天然評分抽獎｜"+d.name+"】名單已鎖定\n共 "+d.count+" 張券、"+d.holders+" 位會員參加。\n名單指紋碼（SHA-256）：\n"+d.hash+"\n開獎依據："+d.basis+"\n完整名單與驗算方式："+DRAW_PAGE;
+  return "【翔天然評分抽獎｜"+d.name+"】名單已鎖定\n共 "+d.count+" 張券、"+d.holders+" 位會員參加。\n名單指紋碼（SHA-256）：\n"+d.hash+"\n開獎依據："+lottoText(d)+"\n完整名單與驗算方式："+DRAW_PAGE;
 }
 function resultAnnounce(d){
   return "【翔天然評分抽獎｜"+d.name+"】開獎結果\n大樂透 "+d.lottoIssue+"："+d.lotto+"\n得獎者（每位 "+d.prize+"）：\n"
@@ -1442,16 +1483,19 @@ function renderDraws(){
       if(d.top&&d.top.length)h+='<details><summary class="sub">券最多的會員（前 20 位，遮罩後）</summary><div class="sub">'+d.top.map(x=>esc(x.name)+'（'+esc(x.tail)+'）'+x.n+' 張').join("、")+'</div></details>';
       h+='<div class="tools" style="margin-top:8px"><button class="sm" onclick="editDraw(\''+d.id+'\')">編輯</button><button class="sm" onclick="deleteDraw(\''+d.id+'\')">刪除</button>'
         +(ended?'<button class="pri" onclick="lockDraw(\''+d.id+'\')">鎖定名單</button>':'<span class="sub">截止後（'+dwDay(d.end)+' 23:59 以後）才能鎖定名單</span>')+'</div>'
-        +autoLockNote(d);
+        +autoLockNote(d)
+        +'<div class="sub" style="margin-top:4px">🎱 預定開獎：'+esc(lottoText({basis:d.basis,lottoDate:lottoDateAfter(d.autoLockAt?new Date(d.autoLockAt).getTime():Math.max(now,new Date(d.end).getTime()+1000))}))+'（鎖定名單時會寫死，公告會寫出來）</div>';
     }
     if(d.status!=="進行中"){
-      h+='<div class="sub">名單鎖定於 '+dwTime(d.lockedAt)+'，指紋碼：</div><span class="hash">'+esc(d.hash)+'</span>';
+      h+='<div class="sub">名單鎖定於 '+dwTime(d.lockedAt)+'，指紋碼：</div><span class="hash">'+esc(d.hash)+'</span>'
+        +'<div class="sub" style="margin-top:4px">🎱 指定開獎：'+esc(lottoText(d))+'</div>';
     }
     if(d.status==="已鎖定"){
       const P=DRAW_PREVIEW[d.id];
       h+='<div class="step"><b class="n">1</b><b>開獎前：把這段公告貼到 LINE 官方帳號、IG 或 FB</b>（留下「名單在開獎前就公開」的時間證明）'
         +'<textarea class="ann" readonly>'+esc(lockAnnounce(d))+'</textarea><button class="sm" onclick="copyText(lockAnnounce(DRAWS.find(x=>x.id===\''+d.id+'\')))">複製公告</button></div>'
-        +'<div class="step"><b class="n">2</b><b>大樂透開獎後：輸入號碼</b>（照台灣彩券公布的號碼，順序不拘）'
+        +'<div class="step"><b class="n">2</b><b>大樂透開獎後：抓官方號碼</b>（'+esc(lottoDay(lottoDateOf(d)||dwDay(new Date().toISOString())))+' 晚上 20:45 以後；也可以照<a href="'+TL_PAGE+'" target="_blank" rel="noopener">台灣彩券公布的號碼</a>自己輸入，順序不拘）'
+        +'<div class="tools" style="margin-top:6px"><button class="sm" onclick="fetchLotto(\''+d.id+'\')">抓官方號碼</button><span class="sub">開獎當晚 21 點後系統也會自動抓、試算，寄信給你</span></div>'
         +'<div class="lotto" style="margin-top:6px"><label>期別／日期 <input id="dl_issue_'+d.id+'" style="width:190px" placeholder="例：115000105 期（11/4）" value="'+esc(P?P.issue:"")+'"></label></div>'
         +'<div class="lotto" style="margin-top:6px">號碼 '+[1,2,3,4,5,6].map(i=>'<input id="dl_n'+i+'_'+d.id+'" inputmode="numeric" maxlength="2" value="'+esc(P?P.numbers.split(" ")[i-1]:"")+'">').join("")+' 特別號 <input id="dl_sp_'+d.id+'" inputmode="numeric" maxlength="2" value="'+esc(P?P.special:"")+'"></div>'
         +'<div class="tools" style="margin-top:8px"><button class="sm" onclick="previewDraw(\''+d.id+'\')">試算（還不會公布）</button></div>'

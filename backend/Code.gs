@@ -1965,7 +1965,7 @@ function qtyText_(bags, dripSets){
    公開的只有遮罩名稱（王○明）、手機末三碼、持有人編號、豆子、評分日期；完整手機、Email 只在後台。
    ⚠️ 下面 drawListText_、hexMod_、pickWinners_ 的算法要跟 draw/index.html 的驗算程式一模一樣，改一邊就要改另一邊。 */
 const DRAWS_TAB = "draws", DRAW_TICKETS_TAB = "draw_tickets";
-const DRAW_HEAD = ["期別編號", "名稱", "開始", "截止", "名額", "獎品", "開獎依據", "狀態", "鎖定時間", "名單指紋", "開獎期別", "開獎號碼", "中獎券號", "開獎時間", "通知時間", "建立時間"];
+const DRAW_HEAD = ["期別編號", "名稱", "開始", "截止", "名額", "獎品", "開獎依據", "狀態", "鎖定時間", "名單指紋", "開獎期別", "開獎號碼", "中獎券號", "開獎時間", "通知時間", "建立時間", "指定開獎日", "預計期別"];
 const DRAW_TICKET_HEAD = ["期別編號", "券號", "持有人編號", "手機", "公開名稱", "手機末三碼", "豆子", "評分時間"];
 const DRAW_ST = { open:"進行中", locked:"已鎖定", drawn:"已開獎" };
 const DRAW_CLAIM_DAYS = 14;   // 中獎通知信寫的回覆期限
@@ -1988,16 +1988,20 @@ function readDraws_(ss){
     prize:String(r[at("獎品")] || ""), basis:String(r[at("開獎依據")] || ""), status:String(r[at("狀態")] || DRAW_ST.open).trim(),
     lockedAt:isoOr_(r[at("鎖定時間")]), hash:String(r[at("名單指紋")] || ""), lottoIssue:String(r[at("開獎期別")] || ""),
     lotto:String(r[at("開獎號碼")] || ""), winnerNos:String(r[at("中獎券號")] || "").split(",").map(Number).filter(n => n > 0),
-    drawnAt:isoOr_(r[at("開獎時間")]), notifiedAt:isoOr_(r[at("通知時間")]), created:isoOr_(r[at("建立時間")])
+    drawnAt:isoOr_(r[at("開獎時間")]), notifiedAt:isoOr_(r[at("通知時間")]), created:isoOr_(r[at("建立時間")]),
+    lottoDate:at("指定開獎日") < 0 ? "" : (r[at("指定開獎日")] instanceof Date ? twDay_(r[at("指定開獎日")]) : String(r[at("指定開獎日")] || "").trim()),
+    lottoPeriod:at("預計期別") < 0 ? "" : String(r[at("預計期別")] || "").trim()
   })).filter(x => x.id);
 }
 function findDraw_(ss, id){ return readDraws_(ss).filter(x => x.id === String(id || "").trim())[0] || null; }
-const DRAW_TEXT_COLS = { "名單指紋":1, "開獎期別":1, "開獎號碼":1, "中獎券號":1 };   // 存成文字：不然「3,7,12」、指紋碼可能被試算表當成數字
+const DRAW_TEXT_COLS = { "名單指紋":1, "開獎期別":1, "開獎號碼":1, "中獎券號":1, "指定開獎日":1, "預計期別":1 };   // 存成文字：不然「3,7,12」、指紋碼可能被試算表當成數字
 function setDrawCells_(ss, dr, obj){
   const sh = ss.getSheetByName(DRAWS_TAB);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
   Object.keys(obj).forEach(k => {
-    const c = head.indexOf(k); if (c < 0) return;
+    let c = head.indexOf(k);
+    if (c < 0 && DRAW_HEAD.indexOf(k) > -1){ head.push(k); c = head.length - 1; sh.getRange(1, c + 1).setValue(k); }   // 舊的 draws 分頁沒有新欄位：補在最右邊
+    if (c < 0) return;
     const cell = sh.getRange(dr.row, c + 1);
     if (DRAW_TEXT_COLS[k]) cell.setNumberFormat("@");
     cell.setValue(obj[k]);
@@ -2088,7 +2092,8 @@ function normLotto_(numbers, special){
   return a.sort((x, y) => x - y).map(p).join(",") + "+" + p(s);
 }
 const drawPub_ = dr => ({ id:dr.id, name:dr.name, start:dr.start, end:dr.end, winners:dr.winners, prize:dr.prize, basis:dr.basis,
-  status:dr.status, lockedAt:dr.lockedAt, hash:dr.hash, lottoIssue:dr.lottoIssue, lotto:dr.lotto, drawnAt:dr.drawnAt });
+  status:dr.status, lockedAt:dr.lockedAt, hash:dr.hash, lottoIssue:dr.lottoIssue, lotto:dr.lotto, drawnAt:dr.drawnAt,
+  lottoDate:dr.lottoDate, lottoPeriod:dr.lottoPeriod });
 const pubTicket_ = t => ({ no:t.no, holder:t.holder, name:t.name, tail:t.tail, product:t.product, date:t.date });
 
 /* 公開：網站 draw/ 頁與 GitHub Actions 的 draws.json 用（新的在前）。快取 2 分鐘，後台改動時清掉 */
@@ -2197,9 +2202,13 @@ function adminDrawLock(ss, d){
   const r0 = sh.getLastRow() + 1;
   sh.getRange(r0, 4, tickets.length, 4).setNumberFormat("@");   // 手機、名稱、末三碼、豆子都存文字（「078」不能變成 78，不然指紋碼對不上）
   sh.getRange(r0, 1, tickets.length, DRAW_TICKET_HEAD.length).setValues(tickets.map(t => [dr.id, t.no, t.holder, t.phone, t.name, t.tail, t.product, t.time]));
-  setDrawCells_(ss, dr, { "狀態":DRAW_ST.locked, "鎖定時間":new Date(), "名單指紋":hash });
+  // 同時寫死「用哪一天開獎的大樂透」（D-059）：鎖定之後的第一個開獎日；預計期別查不到就留空，以開獎日為準
+  const lockedAt = new Date(), lottoDate = drawLottoDate_(lockedAt.getTime());
+  let lottoPeriod = "";
+  try{ lottoPeriod = drawExpectedPeriod_(lottoDate); }catch(err){ /* 台灣彩券網站連不上就算了 */ }
+  setDrawCells_(ss, dr, { "狀態":DRAW_ST.locked, "鎖定時間":lockedAt, "名單指紋":hash, "指定開獎日":lottoDate, "預計期別":lottoPeriod });
   clearDrawCache_();
-  return { ok:true, hash:hash, count:tickets.length, holders:h };
+  return { ok:true, hash:hash, count:tickets.length, holders:h, lottoDate:lottoDate, lottoPeriod:lottoPeriod };
 }
 function adminDrawResult(ss, d){
   const dr = findDraw_(ss, d.drawId);
@@ -2268,19 +2277,22 @@ function drawTriggerOn_(){
 /* 名單鎖定公告（跟後台 admin.html 的 lockAnnounce 同一段文字） */
 function drawLockAnnounce_(dr, count, holders){
   return "【翔天然評分抽獎｜" + dr.name + "】名單已鎖定\n共 " + count + " 張券、" + holders + " 位會員參加。\n名單指紋碼（SHA-256）：\n" + dr.hash
-    + "\n開獎依據：" + dr.basis + "\n完整名單與驗算方式：" + SITE_URL + "/draw/";
+    + "\n開獎依據：" + (dr.lottoDate ? drawLottoText_(dr) : dr.basis) + "\n完整名單與驗算方式：" + SITE_URL + "/draw/";
 }
 function drawOwnerMail_(subject, lines){
   try{ if (MailApp.getRemainingDailyQuota() > 0) MailApp.sendEmail(NOTIFY_EMAIL, subject, lines.join("\n")); }catch(err){ /* 寄不出去也不影響鎖定 */ }
 }
 function drawHourly(){
-  const ss = SpreadsheetApp.openById(SHEET_ID), now = Date.now();
-  const due = readDraws_(ss).filter(dr => drawAutoLockDue_(dr, now));
-  if (!due.length) return "沒有要鎖定的期別";
+  const ss = SpreadsheetApp.openById(SHEET_ID), now = Date.now(), props = PropertiesService.getScriptProperties();
+  const draws = readDraws_(ss);
+  const due = draws.filter(dr => drawAutoLockDue_(dr, now));
+  const fetchDue = draws.filter(dr => drawLottoFetchDue_(dr, now) && !props.getProperty("DRAW_LOTTO_MAIL_" + dr.id));
+  if (!due.length && !fetchDue.length) return "沒有要處理的期別";
   const lock = LockService.getScriptLock();
   try{ lock.waitLock(30000); }catch(err){ return "忙碌中，下一個小時再試"; }
-  const props = PropertiesService.getScriptProperties(), out = [];
+  const out = [];
   try{
+    fetchDue.forEach(dr => out.push(drawAutoFetch_(ss, dr, props, now)));
     due.forEach(d0 => {
       const r = adminDrawLock(ss, { drawId:d0.id });   // 裡面會再檢查一次狀態（後台可能剛好手動鎖了）
       if (r.ok){
@@ -2288,10 +2300,11 @@ function drawHourly(){
         const dr = findDraw_(ss, d0.id);
         adminLog_(ss, "抽獎自動鎖定", "成功：" + r.count + " 張券、" + r.holders + " 位會員", "抽獎 " + d0.id);
         drawOwnerMail_("【抽獎】" + dr.name + " 名單已自動鎖定，請在開獎前貼公告", [
-          "「" + dr.name + "」已經自動鎖定名單：共 " + r.count + " 張券、" + r.holders + " 位會員。", "",
+          "「" + dr.name + "」已經自動鎖定名單：共 " + r.count + " 張券、" + r.holders + " 位會員。",
+          "指定開獎：" + drawLottoText_(dr) + "。開獎當晚 " + DRAW_LOTTO_FETCH_HOUR + " 點後，系統會自動去台灣彩券抓號碼、試算，再寄信給你。", "",
           "接下來要做的事：",
           "1. 大樂透開獎前（投注 20:00 截止、20:30 開獎），把下面這段公告貼到 LINE 官方帳號、IG 或 FB，留下「名單在開獎前就公開」的時間證明。",
-          "2. 開獎後到台灣彩券官網抄號碼 → 後台「抽獎」分頁輸入期別與號碼 →「試算」→ 確認無誤再按「確認公布」（不能重抽）。",
+          "2. 開獎後到後台「抽獎」分頁按「抓官方號碼」（或等系統寄來的試算信）→「試算」→ 確認無誤再按「確認公布」（不能重抽）。",
           "3. 按「寄中獎通知信」，沒有 Email 的得獎者請用電話或 LINE 通知。", "",
           "──── 公告文字（整段複製）────", drawLockAnnounce_(dr, r.count, r.holders), "────────────", "",
           "開獎依據：" + dr.basis, "抽獎頁：" + SITE_URL + "/draw/"
@@ -2318,8 +2331,104 @@ function drawHourly(){
 function setupDrawTrigger(){
   if (drawTriggerOn_()){ Logger.log("抽獎自動鎖定的觸發器已經存在，不用再建立"); return "已存在"; }
   ScriptApp.newTrigger("drawHourly").timeBased().everyHours(1).create();
-  Logger.log("已建立抽獎自動鎖定觸發器（每小時檢查一次，截止隔天上午 " + DRAW_AUTOLOCK_HOUR + " 點後自動鎖定）");
+  Logger.log("已建立抽獎觸發器（每小時檢查一次：截止隔天上午 " + DRAW_AUTOLOCK_HOUR + " 點後自動鎖定名單；開獎日 21 點後自動抓大樂透號碼試算）");
   return "已建立";
+}
+
+/* ---- 大樂透期別鎖定與自動抓號碼（2026-12-18，修正歷程 D-059）----
+   鎖定名單時，同時寫死「指定開獎日」＝鎖定之後的第一個大樂透開獎日（每週二、五；鎖定時間在開獎日 DRAW_LOTTO_CUTOFF_HOUR 點以後就算下一期），
+   和「預計期別」（照台灣彩券最近一期往後推，只是參考；當天停開就用之後的第一期，以開獎日為準）。
+   開獎日 DRAW_LOTTO_FETCH_HOUR 點以後，drawHourly 自動到台灣彩券的公開資料抓號碼、試算，寄信給店主；「確認公布」還是店主在後台按。
+   台灣彩券網站擋掉 Google 的連線時，後台「抓官方號碼」按鈕是從你的瀏覽器直接抓，一樣能用。
+   ⚠️ drawLottoDate_ 的規則要跟 admin.html、draw/index.html 的 lottoDateAfter 一樣。 */
+const DRAW_LOTTO_API = "https://api.taiwanlottery.com/TLCAPIWeB/Lottery/Lotto649Result";
+const DRAW_LOTTO_CUTOFF_HOUR = 18;   // 大樂透 20:00 停止投注、20:30 開獎；留兩個小時貼公告
+const DRAW_LOTTO_FETCH_HOUR = 21;
+const WEEK_TW_ = ["日", "一", "二", "三", "四", "五", "六"];
+const isLottoDay_ = d => d.getUTCDay() === 2 || d.getUTCDay() === 5;   // d：用 UTC 欄位表示的台北日期
+/* 時間 t（毫秒）之後要用的大樂透開獎日（台北日期 yyyy-MM-dd） */
+function drawLottoDate_(t){
+  const tw = new Date(t + 8 * 3600e3);
+  let day = new Date(Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate()));
+  if (!(isLottoDay_(day) && tw.getUTCHours() < DRAW_LOTTO_CUTOFF_HOUR)){
+    do { day = new Date(day.getTime() + 864e5); } while (!isLottoDay_(day));
+  }
+  return day.toISOString().slice(0, 10);
+}
+/* 「2027/01/01（五）晚上開獎的台灣彩券大樂透（預計第 116000001 期；當天停開就用之後的第一期）」 */
+function drawLottoText_(dr){
+  if (!dr.lottoDate) return dr.basis;
+  const d = new Date(dr.lottoDate + "T00:00:00Z");
+  return dr.lottoDate.replace(/-/g, "/") + "（" + WEEK_TW_[d.getUTCDay()] + "）晚上開獎的台灣彩券大樂透（"
+    + (dr.lottoPeriod ? "預計第 " + dr.lottoPeriod + " 期；" : "") + "當天停開就用之後的第一期）";
+}
+/* 台灣彩券公開的大樂透開獎資料；q 例：「month=2027-01」「period=116000001」 */
+function drawLottoFetch_(q){
+  const res = UrlFetchApp.fetch(DRAW_LOTTO_API + "?" + q + "&pageNum=1&pageSize=50", { muteHttpExceptions:true, headers:{ Accept:"application/json" } });
+  if (res.getResponseCode() !== 200) throw new Error("台灣彩券網站回應 " + res.getResponseCode());
+  const j = JSON.parse(res.getContentText());
+  return ((j && j.content && j.content.lotto649Res) || []).map(x => ({ period:String(x.period), date:String(x.lotteryDate || "").slice(0, 10),
+    size:x.drawNumberSize || [], appear:x.drawNumberAppear || [] })).filter(x => x.size.length === 7);
+}
+const shiftMonth_ = (ym, n) => { const d = new Date(ym + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+/* 指定開獎日（或之後第一期，處理停開）的開獎結果；還沒開就回 null */
+function drawLottoResultFor_(day){
+  let all = drawLottoFetch_("month=" + day.slice(0, 7));
+  if (!all.some(x => x.date >= day)) all = all.concat(drawLottoFetch_("month=" + shiftMonth_(day.slice(0, 7), 1)));
+  return all.filter(x => x.date >= day).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0] || null;
+}
+/* 從 from（不含）到 to（含）之間有幾個週二、五 */
+function lottoDaysBetween_(from, to){
+  let n = 0;
+  for (let t = new Date(from + "T00:00:00Z").getTime() + 864e5, end = new Date(to + "T00:00:00Z").getTime(); t <= end; t += 864e5) if (isLottoDay_(new Date(t))) n++;
+  return n;
+}
+/* 預計期別：最近一期往後數每週二、五；跨年就從新年度第 1 期數起（期別＝民國年 3 碼＋序號 6 碼）。只是參考，以開獎日為準 */
+function drawExpectedPeriod_(day){
+  const ym = day.slice(0, 7);
+  const prev = drawLottoFetch_("month=" + ym).concat(drawLottoFetch_("month=" + shiftMonth_(ym, -1)))
+    .filter(x => x.date < day && /^\d{9}$/.test(x.period)).sort((a, b) => a.date < b.date ? 1 : -1);
+  if (!prev.length) return "";
+  const last = prev[0], roc = Number(day.slice(0, 4)) - 1911;
+  if (roc > Number(last.period.slice(0, 3))){
+    const dec31 = (Number(day.slice(0, 4)) - 1) + "-12-31";
+    return String(roc) + ("00000" + lottoDaysBetween_(dec31, day)).slice(-6);
+  }
+  return String(Number(last.period) + lottoDaysBetween_(last.date, day));
+}
+function drawLottoFetchDue_(dr, now){
+  return !!dr && dr.status === DRAW_ST.locked && /^\d{4}-\d{2}-\d{2}$/.test(dr.lottoDate || "")
+    && now >= new Date(dr.lottoDate + "T" + ("0" + DRAW_LOTTO_FETCH_HOUR).slice(-2) + ":00:00+08:00").getTime();
+}
+const drawIssueText_ = res => res.period + " 期（" + res.date.replace(/-/g, "/") + "）";
+/* 自動抓號碼＋試算（不公布），寄信給店主；同一期只寄一次 */
+function drawAutoFetch_(ss, dr, props, now){
+  let res = null, err = "";
+  try{ res = drawLottoResultFor_(dr.lottoDate); }catch(e){ err = String((e && e.message) || e); }
+  if (!res){
+    const giveUp = new Date(dr.lottoDate + "T12:00:00+08:00").getTime() + 864e5;   // 開獎隔天中午還抓不到才通知
+    if (now >= giveUp && !props.getProperty("DRAW_LOTTO_FAIL_" + dr.id)){
+      props.setProperty("DRAW_LOTTO_FAIL_" + dr.id, new Date().toISOString());
+      adminLog_(ss, "抽獎自動抓號碼", "失敗：" + (err || "台灣彩券還沒有這一期的資料"), "抽獎 " + dr.id);
+      drawOwnerMail_("【抽獎】" + dr.name + " 自動抓大樂透號碼沒有成功", [
+        "指定開獎：" + drawLottoText_(dr), "系統抓不到開獎號碼" + (err ? "（" + err + "）" : "") + "。",
+        "請到後台「抽獎」分頁按「抓官方號碼」（從你的瀏覽器抓），或到台灣彩券官網抄號碼自己輸入。"]);
+    }
+    return dr.id + " 還抓不到號碼" + (err ? "：" + err : "");
+  }
+  const r = adminDrawResult(ss, { drawId:dr.id, numbers:res.size.slice(0, 6).join(" "), special:res.size[6], issue:drawIssueText_(res) });
+  props.setProperty("DRAW_LOTTO_MAIL_" + dr.id, new Date().toISOString());
+  adminLog_(ss, "抽獎自動抓號碼", r.ok ? "已試算：" + r.lotto : "失敗：" + r.error, "抽獎 " + dr.id);
+  const notes = [];
+  if (res.date !== dr.lottoDate) notes.push("※ " + dr.lottoDate + " 沒有開獎，照規則改用之後的第一期（" + res.date + "）。");
+  if (dr.lottoPeriod && dr.lottoPeriod !== res.period) notes.push("※ 預計期別是 " + dr.lottoPeriod + "，實際是 " + res.period + "（規則以開獎日為準，照實際這期）。");
+  drawOwnerMail_("【抽獎】" + dr.name + " 大樂透號碼已抓到，請到後台確認公布", r.ok ? [
+    "大樂透 " + r.issue + "：" + r.lotto].concat(notes, ["", "試算出來的得獎者（還沒公布）：",
+    r.winners.map(w => "#" + w.no + "　" + w.name + "（末三碼 " + w.tail + "）　本名：" + w.realName + "　" + (w.email || "沒有 Email")).join("\n"), "",
+    "請到後台「抽獎」分頁：按「抓官方號碼」→「試算」→ 對一次號碼 →「確認公布」→「寄中獎通知信」。",
+    "台灣彩券開獎結果：https://www.taiwanlottery.com/lotto/result/lotto649/"]) : [
+    "抓到大樂透 " + drawIssueText_(res) + "，但試算失敗：" + r.error, "請到後台「抽獎」分頁看一下。"]);
+  return dr.id + (r.ok ? " 已試算 " + r.lotto : " 試算失敗：" + r.error);
 }
 
 /* ========================= 訂單處理 → 自動加點 =========================
