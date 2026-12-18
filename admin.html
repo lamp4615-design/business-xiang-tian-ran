@@ -554,7 +554,7 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
     <div class="form">
       <label>發佈到（翔天然官網「分享天地」請保留 xiang）<input id="pSite" list="siteList" value="xiang"><datalist id="siteList"></datalist></label>
       <label>分類（同分類會歸在同一個標籤）<input id="pCat" placeholder="例：烘豆日記" list="catList"><datalist id="catList"></datalist></label>
-      <label>狀態<select id="pStatus"><option>發佈</option><option>草稿</option></select></label>
+      <input type="hidden" id="pStatus" value="發佈">
     </div>
     <div class="form" style="grid-template-columns:1fr">
       <label>標題<input id="pTitle" placeholder="文章標題"></label>
@@ -612,7 +612,7 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 | --- | --- |
 | 內容 | 內容 |</pre></details>
     <input type="file" id="pFile" accept="image/*" multiple hidden>
-    <div class="tools"><button class="pri" onclick="savePost()">儲存文章</button><button class="sm" onclick="resetPost()">清空／新增</button><span class="sub" id="pMsg"></span></div>
+    <div class="tools"><button class="pri" id="pPub" onclick="savePost('發佈')">發佈到網站</button><button class="sm" id="pDraft" onclick="savePost('草稿')">存成草稿</button><button class="sm" onclick="resetPost()">清空／新增</button><span class="sub" id="pMsg"></span></div>
     <h3>已有文章</h3>
     <div class="tools"><select id="pfSite" onchange="renderPosts()"><option value="">全部站台</option></select></div>
     <div class="wrap"><table>
@@ -2000,30 +2000,54 @@ function renderPosts(){
   const f=$("pfSite").value,list=POSTS.filter(p=>!f||p.site===f);
   $("postsBody").innerHTML=list.length?list.map(p=>`<tr>
     <td>${esc(p.time.slice(0,10))}</td><td><span class="tag">${esc(p.site)}</span></td><td>${esc(p.title)}</td><td>${esc(p.category)}</td>
-    <td class="${p.status==="發佈"?"pos":""}">${esc(p.status)}</td>
-    <td><button class="sm" onclick="editPost('${esc(p.id)}')">編輯</button> <button class="sm del" onclick="delPost('${esc(p.id)}')">刪除</button></td></tr>`).join("")
+    <td class="${p.status==="發佈"?"pos":""}">${p.status==="發佈"?"已發佈":"草稿"}</td>
+    <td>${p.status==="發佈"?"":`<button class="sm go" onclick="publishPost('${esc(p.id)}',this)">發佈</button> `}<button class="sm" onclick="editPost('${esc(p.id)}')">編輯</button> <button class="sm del" onclick="delPost('${esc(p.id)}')">刪除</button></td></tr>`).join("")
     :'<tr><td colspan="6" class="empty">還沒有文章</td></tr>';
 }
 function resetPost(){
   EDIT_ID="";$("pFormTitle").textContent="發表新文章";
-  ["pCat","pTitle","pSum","pCover","pMedia","pBody"].forEach(i=>$(i).value="");$("pStatus").value="發佈";$("pMsg").textContent="";normCover();updatePrev();
+  ["pCat","pTitle","pSum","pCover","pMedia","pBody"].forEach(i=>$(i).value="");$("pStatus").value="發佈";$("pMsg").textContent="";postBtns();normCover();updatePrev();
+}
+/* 編輯器下面兩個按鈕的文字，依「這篇現在是不是已發佈」改變（D-062） */
+function postBtns(){
+  const old=POSTS.find(x=>x.id===EDIT_ID),live=!!old&&old.status==="發佈";
+  $("pPub").textContent=live?"儲存並更新網站":"發佈到網站";
+  $("pDraft").textContent=live?"改回草稿（從網站下架）":"存成草稿";
+  if(old)$("pFormTitle").textContent=live?"編輯文章（已發佈）":"編輯文章（草稿，網站上看不到）";
 }
 function editPost(id){
   const p=POSTS.find(x=>x.id===id);if(!p)return;
   EDIT_ID=id;$("pFormTitle").textContent="編輯文章";
   $("pSite").value=p.site;$("pCat").value=p.category;$("pStatus").value=p.status;$("pTitle").value=p.title;
-  $("pSum").value=p.summary;$("pCover").value=p.cover;$("pMedia").value=p.media;$("pBody").value=p.body;normCover();updatePrev();
+  $("pSum").value=p.summary;$("pCover").value=p.cover;$("pMedia").value=p.media;$("pBody").value=p.body;postBtns();normCover();updatePrev();
   window.scrollTo({top:0,behavior:"smooth"});
 }
-async function savePost(){
+/* 發佈時間：草稿第一次發佈用「現在」；已發佈的文章再修改，日期不變 */
+const postTime=(old,status)=>old&&!(old.status!=="發佈"&&status==="發佈")?old.time:"";
+const POST_LIVE_MSG="已發佈，網站約 15 分鐘後更新";
+async function publishPost(id,btn){
+  const p=POSTS.find(x=>x.id===id);if(!p)return;
+  if(EDIT_ID===id){savePost("發佈");return;}   // 正在編輯這篇：連同編輯框裡的修改一起發佈
+  if(!confirm("確定把這篇發佈到網站？\n\n"+p.title))return;
+  btn.disabled=true;
+  try{
+    await api({action:"admin_save_post",id,site:p.site,title:p.title,category:p.category,summary:p.summary,body:p.body,cover:p.cover,media:p.media,status:"發佈",time:postTime(p,"發佈")});
+    toast(POST_LIVE_MSG);await loadPosts();
+  }catch(e){btn.disabled=false;toast("發佈失敗："+e.message);}
+}
+async function savePost(status){
   const site=$("pSite").value.trim(),title=$("pTitle").value.trim();
   if(!site||!title){toast("請填站台代號與標題");return;}
-  const old=POSTS.find(x=>x.id===EDIT_ID);
+  const old=POSTS.find(x=>x.id===EDIT_ID),live=!!old&&old.status==="發佈";
+  if(status==="發佈"&&!live&&!confirm("確定把這篇發佈到網站？\n\n"+title))return;
+  if(status==="草稿"&&live&&!confirm("這篇已經在網站上，改回草稿後客人就看不到了。確定嗎？"))return;
+  $("pStatus").value=status;$("pPub").disabled=$("pDraft").disabled=true;
   try{
     const d=await api({action:"admin_save_post",id:EDIT_ID,site,title,category:$("pCat").value,summary:$("pSum").value,
-      body:$("pBody").value,cover:$("pCover").value,media:$("pMedia").value,status:$("pStatus").value,time:old?old.time:""});
-    EDIT_ID=d.id;toast($("pStatus").value==="發佈"?"已發佈":"已存成草稿");await loadPosts();
-  }catch(e){toast("儲存失敗："+e.message);}
+      body:$("pBody").value,cover:$("pCover").value,media:$("pMedia").value,status,time:postTime(old,status)});
+    EDIT_ID=d.id;toast(status==="發佈"?POST_LIVE_MSG:"已存成草稿");await loadPosts();postBtns();
+  }catch(e){if(old)$("pStatus").value=old.status;toast("儲存失敗："+e.message);}
+  finally{$("pPub").disabled=$("pDraft").disabled=false;}
 }
 async function delPost(id){
   if(!confirm("確定刪除這篇文章？"))return;
