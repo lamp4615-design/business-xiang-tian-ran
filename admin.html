@@ -229,6 +229,12 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
   .sh-art figure{margin:1.6em 0}
   .sh-art img,.sh-art video{width:100%;border-radius:16px;display:block;margin:1.4em 0}
   .sh-art figure img{margin:0;box-shadow:0 12px 30px rgba(36,28,21,.14)}
+  .sh-table{margin:1.6em 0;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid rgba(36,28,21,.14);border-radius:14px;background:#fff}
+  .sh-table table{width:100%;min-width:560px;border-collapse:collapse;font-size:.95rem;line-height:1.7}
+  .sh-table th,.sh-table td{padding:11px 14px;text-align:left;vertical-align:top;border-top:1px solid rgba(36,28,21,.1);color:rgba(36,28,21,.84)}
+  .sh-table thead th{border-top:0;background:var(--pine);color:#fff;font-weight:700;white-space:nowrap}
+  .sh-table tbody th{color:var(--pine);font-weight:700;min-width:6.5em}
+  .sh-table tbody tr:nth-child(even){background:rgba(36,28,21,.035)}
   .sh-art figcaption{text-align:center;font-size:.85rem;color:var(--ink-45);margin-top:10px}
   .sh-imgfail{padding:22px;border:1px dashed var(--line);border-radius:14px;text-align:center;font-size:.85rem;color:var(--ink-45);margin:1.4em 0}
   .sh-end{text-align:center;margin-top:3em;padding-top:1.6em;border-top:1px solid var(--line);color:var(--ink-45);line-height:2.2}
@@ -600,7 +606,11 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 - 項目一             → 清單（每行開頭 - ）；1. 2. 開頭＝編號清單
 ---                  → 分隔線
 ![圖片說明](圖片或雲端硬碟連結)   → 圖片（說明會顯示在圖下）
-單獨一行的 YouTube 網址 → 嵌入影片</pre></details>
+單獨一行的 YouTube 網址 → 嵌入影片
+[文字](https://網址)  → 文字連結；*斜體*
+| 欄位一 | 欄位二 |   → 表格（第二行固定打 | --- | --- |，之後每行一列）
+| --- | --- |
+| 內容 | 內容 |</pre></details>
     <input type="file" id="pFile" accept="image/*" multiple hidden>
     <div class="tools"><button class="pri" onclick="savePost()">儲存文章</button><button class="sm" onclick="resetPost()">清空／新增</button><span class="sub" id="pMsg"></span></div>
     <h3>已有文章</h3>
@@ -1906,7 +1916,9 @@ function renderReport(){
 /* ===== 文章排版（index.html 與 admin.html 預覽共用，兩邊請保持一致）=====
    ## 大標題（自動編號）  ### 小標題  **粗體**  ==螢光重點==  {橘|彩色字}（橘紅綠藍褐）
    > 引言   [!提示]/[!重點]/[!注意] 提示框   - 清單   1. 編號清單   ---  分隔線
-   ![圖說](圖片或雲端硬碟連結)   單獨一行的 YouTube／Vimeo／mp4 網址 = 影片 */
+   ![圖說](圖片或雲端硬碟連結)   單獨一行的 YouTube／Vimeo／mp4 網址 = 影片
+   [文字](https://網址) 連結   *斜體*   | 表格 | 用直線分欄 |（第二行是 | --- | --- |）（D-061）
+   內文第一行的「# 標題」不顯示（頁面上方已經有文章標題） */
 const SH_COLORS={"橘":"#D9701A","紅":"#C0392B","綠":"#2E8B57","藍":"#2B6CB0","褐":"#7B4B2A"};
 const SH_NOTES={"提示":["tip","💡"],"重點":["key","⭐"],"注意":["warn","⚠️"]};
 function shSafeUrl(u){return /^https?:\/\//i.test(u||"")?u:"";}
@@ -1943,12 +1955,22 @@ function shInline(t){
     .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
     .replace(/==(.+?)==/g,"<mark>$1</mark>")
     .replace(/\{(橘|紅|綠|藍|褐)\|(.+?)\}/g,(_,c,x)=>`<span style="color:${SH_COLORS[c]};font-weight:700">${x}</span>`)
-    .replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+    .replace(/(^|[^*\w])\*([^\s*][^*\n]*?)\*(?![*\w])/g,"$1<em>$2</em>")
+    .replace(/\[([^\[\]]+)\]\((https?:\/\/[^\s<)]+)\)|(https?:\/\/[^\s<]+)/g,(_,x,u,v)=>`<a href="${u||v}" target="_blank" rel="noopener">${x||v}</a>`);
+}
+/* 表格：先轉行內格式再切欄，{橘|字} 裡的直線才不會被當成分欄 */
+function shTable(lines){
+  const row=l=>shInline(l.trim()).replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+  const head=row(lines[0]);
+  return `<div class="sh-table"><table><thead><tr>${head.map(c=>`<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${
+    lines.slice(2).map(l=>{const r=row(l);return `<tr>${head.map((_,i)=>i?`<td>${r[i]||""}</td>`:`<th scope="row">${r[0]||""}</th>`).join("")}</tr>`;}).join("")}</tbody></table></div>`;
 }
 function shBody(text){
-  return String(text||"").replace(/\r/g,"").split(/\n{2,}/).map(b=>b.trim()).filter(Boolean).map(b=>{
+  return String(text||"").replace(/\r/g,"").split(/\n{2,}/).map(b=>b.trim()).filter(Boolean).map((b,i)=>{
     let m;
     const lines=b.split("\n");
+    if(/^# \S/.test(b)&&lines.length===1)return i?`<h2><i class="sh-no"></i>${shInline(b.slice(2).trim())}</h2>`:"";
+    if(lines.length>2&&lines.every(l=>/^\|.*\|$/.test(l.trim()))&&/^\|[\s:|-]*-[\s:|-]*\|$/.test(lines[1].trim()))return shTable(lines);
     if(/^---+$/.test(b))return '<div class="sh-hr"><span>✦</span></div>';
     if(/^### /.test(b))return `<h3>${shInline(b.slice(4).trim())}</h3>`;
     if(/^## /.test(b))return `<h2><i class="sh-no"></i>${shInline(b.slice(3).trim())}</h2>`;
