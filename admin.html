@@ -385,7 +385,7 @@ pre.syn{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
       .lotto{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lotto input{width:52px;text-align:center}
     </style>
     <h3 style="margin-top:0">公開透明的評分抽獎</h3>
-    <p class="sub" style="line-height:1.9">流程：① 在下面建立一期（期間、名額、獎品、用哪一期大樂透開獎）→ 網站「評分抽獎」頁（<a href="https://lamp4615-design.github.io/business-xiang-tian-ran/draw/" target="_blank" rel="noopener">draw/</a>）馬上公開規則和目前張數 ② 截止後按「鎖定名單」：名單凍結、算出指紋碼並公開，<b>把公告文字貼到 LINE 社群或 FB</b>（開獎前留下公開的時間證明）③ 大樂透開獎後，輸入號碼 →「試算」看結果 →「確認公布」④ 寄中獎通知信。<br>券怎麼算：期間內會員「第一次評某一支豆子」＝ 1 張；同一人每期最多中一次。鎖定後名單不能改、開獎後不能重抽。</p>
+    <p class="sub" style="line-height:1.9">流程：① 在下面建立一期（期間、名額、獎品、用哪一期大樂透開獎）→ 網站「評分抽獎」頁（<a href="https://lamp4615-design.github.io/business-xiang-tian-ran/draw/" target="_blank" rel="noopener">draw/</a>）馬上公開規則和目前張數 ② 截止後按「鎖定名單」：名單凍結、算出指紋碼並公開，<b>把公告文字貼到 LINE 官方帳號、IG 或 FB</b>（開獎前留下公開的時間證明）③ 大樂透開獎後，輸入號碼 →「試算」看結果 →「確認公布」④ 寄中獎通知信。<br>券怎麼算：期間內會員「第一次評某一支豆子」＝ 1 張；同一人每期最多中一次。鎖定後名單不能改、開獎後不能重抽。</p>
     <div class="form" id="dwForm">
       <label>名稱<input id="dwName" placeholder="例：第一期評分抽獎"></label>
       <label>開始日（第一期可留空＝之前累積的券都算）<input id="dwStart" type="date"></label>
@@ -1439,7 +1439,7 @@ function renderDraws(){
     }
     if(d.status==="已鎖定"){
       const P=DRAW_PREVIEW[d.id];
-      h+='<div class="step"><b class="n">1</b><b>開獎前：把這段公告貼到 LINE 社群或 FB</b>（留下「名單在開獎前就公開」的時間證明）'
+      h+='<div class="step"><b class="n">1</b><b>開獎前：把這段公告貼到 LINE 官方帳號、IG 或 FB</b>（留下「名單在開獎前就公開」的時間證明）'
         +'<textarea class="ann" readonly>'+esc(lockAnnounce(d))+'</textarea><button class="sm" onclick="copyText(lockAnnounce(DRAWS.find(x=>x.id===\''+d.id+'\')))">複製公告</button></div>'
         +'<div class="step"><b class="n">2</b><b>大樂透開獎後：輸入號碼</b>（照台灣彩券公布的號碼，順序不拘）'
         +'<div class="lotto" style="margin-top:6px"><label>期別／日期 <input id="dl_issue_'+d.id+'" style="width:190px" placeholder="例：115000105 期（11/4）" value="'+esc(P?P.issue:"")+'"></label></div>'
@@ -1454,7 +1454,7 @@ function renderDraws(){
         +'<div style="margin-top:6px"><b>得獎者</b>（完整聯絡資料只在後台看得到）</div>'+winnerTable(d.winnerList||[],true)
         +'<div class="tools" style="margin-top:8px"><button class="pri" onclick="notifyDraw(\''+d.id+'\')">寄中獎通知信</button>'
         +'<span class="sub">'+(d.notifiedAt?'已於 '+dwTime(d.notifiedAt)+' 寄過':'還沒寄')+'</span></div>'
-        +'<div style="margin-top:8px"><b>公告文字</b>（貼到 LINE 社群／FB）<textarea class="ann" readonly>'+esc(resultAnnounce(d))+'</textarea>'
+        +'<div style="margin-top:8px"><b>公告文字</b>（貼到 LINE 官方帳號／IG／FB）<textarea class="ann" readonly>'+esc(resultAnnounce(d))+'</textarea>'
         +'<button class="sm" onclick="copyText(resultAnnounce(DRAWS.find(x=>x.id===\''+d.id+'\')))">複製公告</button></div></div>';
     }
     return h+'<div class="sub" style="margin-top:6px"><a href="'+DRAW_PAGE+'" target="_blank" rel="noopener">看網站上的抽獎頁 →</a></div></div>';
