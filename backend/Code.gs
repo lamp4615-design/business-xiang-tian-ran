@@ -788,6 +788,7 @@ function readOrders_(ss){
     const r = rows[i];
     if (!r[at("訂購內容")] && !r[at("金額")]) continue;
     out.push({
+      orderId: at(ORDER_ID_COL) > -1 ? String(r[at(ORDER_ID_COL)] || "") : "",
       key: normPhone_(r[at("手機")]),
       time: r[at("建立時間")] ? new Date(r[at("建立時間")]) : null,
       items: String(r[at("訂購內容")] || ""),
@@ -802,7 +803,7 @@ function readOrders_(ss){
   return out;
 }
 // 會員看得到點數折抵（自己用的），看不到後台的調整原因
-const orderView_ = o => ({ time: o.time ? o.time.toISOString() : "", items: o.items, total: o.total, status: o.status, bags: o.bags, dripSets: o.dripSets, discount: o.discount || 0, usedPoints: o.usedPoints || 0 });
+const orderView_ = o => ({ orderId: o.orderId || "", time: o.time ? o.time.toISOString() : "", items: o.items, total: o.total, status: o.status, bags: o.bags, dripSets: o.dripSets, discount: o.discount || 0, usedPoints: o.usedPoints || 0 });
 
 /* 查看用的手機 key（CR-20261018-02，董事會決定恢復原本設計）：看自己的購買紀錄、點數、評分「不用驗證」，只憑手機登入；
    有帶有效憑證就以憑證裡的手機為準。只有「修改會員資料」（member_update）和「更新已評過的評分」才需要憑證。

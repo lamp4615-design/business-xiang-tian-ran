@@ -220,7 +220,10 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
           btn.disabled=false;btn.textContent="送出訂單";if(e==="sold_out"||e==="closed")loadConfig();return;
         }
         $("orderBox").innerHTML='<div class="done"><strong>訂單已送出，謝謝您！</strong><p>訂單編號：<b>'+esc(r.orderId)+'</b>（詢問時請提供）<br>'+esc(r.items)+'<br>合計 '+money(Number(r.total)||0)+'</p><p>我們會用電話或 LINE 和您聯繫，約好送達時間與付款方式。</p></div>';
-        $("bar").style.display="none";location.hash="order";
+        if(window.lineOrderActions)window.lineOrderActions($("orderBox").querySelector(".done"),{id:r.orderId,items:r.items,total:money(Number(r.total)||0),kind:"年菜"});
+        $("bar").style.display="none";
+        var as=document.querySelector(".assure");if(as)as.remove();   // 下單後收起說明，訂單編號和按鈕才看得到
+        document.getElementById("order").textContent="訂購完成";$("orderBox").scrollIntoView({block:"center"});
       })
       .catch(function(){msg.textContent="網路不穩，訂單可能沒有送出，請稍後再試";btn.disabled=false;btn.textContent="送出訂單";});
   });
