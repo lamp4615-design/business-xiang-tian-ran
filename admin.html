@@ -1136,6 +1136,7 @@ function trPage(path,names){
   if(dp===SITE_PATH+"/drip")return {kind:"prod",t:"耳掛咖啡（全部口味）",path:dp};
   if(dp===SITE_PATH||dp===""||dp===SITE_PATH+"/index.html")return {kind:"other",t:"首頁",path:dp};
   if(dp===SITE_PATH+"/explore")return {kind:"other",t:"咖啡豆與文章總覽",path:dp};
+  if(dp===SITE_PATH+"/nianhuo")return {kind:"other",t:"年菜預購頁",path:dp};
   if(dp===SITE_PATH+"/draw")return {kind:"other",t:"評分抽獎頁",path:dp};
   return {kind:"other",t:dp.replace(SITE_PATH,"")||"/",path:dp};
 }

@@ -472,10 +472,17 @@
   .share-title{font-family:var(--serif);color:var(--pine);font-size:1.3rem;letter-spacing:.06em;margin:0 0 16px;text-align:center}
   .share-close{position:absolute;top:14px;right:14px}
   .share-preview{border-radius:14px;overflow:hidden;background:var(--paper-2);min-height:220px;display:flex;align-items:center;justify-content:center}
-  .share-preview img{width:100%;display:block}
+  .share-preview img{width:auto;height:auto;max-width:100%;max-height:44vh;margin:0 auto;display:block}
   .share-loading{color:var(--ink-45);font-size:.9rem;padding:70px 10px;text-align:center}
   .share-actions{display:flex;gap:10px;margin-top:16px}
   .share-actions .btn{flex:1;padding:13px 10px}
+  .assure{margin:26px 0;padding:18px 20px;border-radius:18px;background:#fff;border:1px solid var(--line);text-align:left}.assure>strong{display:block;color:var(--pine);font-size:1.08rem;margin-bottom:6px}.assure ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px}.assure li{padding:6px 0;font-size:.93rem;line-height:1.7;color:var(--ink-70)}.assure li b{display:block;color:var(--ink)}.assure p{margin:10px 0 0;font-size:.92rem}.assure p a{color:#A85A12;font-weight:700;margin-right:18px;display:inline-block;padding:4px 0}
+  @media(max-width:700px){.assure ul{grid-template-columns:1fr}}
+  .share-next{margin-top:14px;padding:14px;border-radius:14px;background:var(--paper-2);text-align:center}
+  .share-next p{margin:0 0 10px;font-size:.92rem;line-height:1.6;color:var(--ink)}
+  .share-next .btn{width:100%;padding:13px 10px}
+  .share-next .sn-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:8px;font-size:.88rem}
+  .share-next .sn-links a{color:var(--pine);padding:6px 2px}
   .share-hint{text-align:center;font-size:.8rem;color:var(--ink-45);margin-top:12px;line-height:1.7}
   .share-reward{margin:0 0 14px;padding:12px 14px;border-radius:12px;text-align:center;font-size:.92rem;line-height:1.6}
   .share-reward.win{background:rgba(228,137,43,.14);color:#B96E1E;font-weight:700}
@@ -688,6 +695,9 @@
 
   <section class="story">
     <div class="wrap">
+      <aside class="assure" style="margin:0 0 56px" aria-label="安心購買說明"><strong>第一次向我們買？先說清楚怎麼進行</strong>
+      <ul><li><b>網頁上不收款</b>不用填信用卡，也不用填銀行帳號。</li><li><b>先聯繫，再付款</b>下單後由我們和您確認內容、金額與付款方式。</li><li><b>有專人可以問</b>下單前後有任何問題，都能用 LINE 直接問我們。</li></ul>
+      <p><a href="https://lin.ee/7Vr3OPf" target="_blank" rel="noopener">用 LINE 問我們 →</a><a href="#guide">購物須知</a><a href="https://www.instagram.com/xiangli3790/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@%E7%BF%94%E5%A4%A9%E7%84%B6" target="_blank" rel="noopener">YouTube</a></p></aside>
       <div class="sec-head"><span class="eyebrow">Our Philosophy</span><h2>認真為食材把關</h2></div>
       <div class="story-grid">
         <div>
@@ -882,6 +892,7 @@
         <h4>LINE 官方帳號</h4>
         <p>加「翔天然，翔自在」為 LINE 好友，有問題可以直接傳訊息問我們。</p>
         <a class="line-btn" data-line-link target="_blank" rel="noopener">加 LINE 好友 →</a>
+        <p style="margin:14px 0 0"><a href="https://www.instagram.com/xiangli3790/" target="_blank" rel="noopener" style="text-decoration:underline">Instagram</a>　<a href="https://www.youtube.com/@%E7%BF%94%E5%A4%A9%E7%84%B6" target="_blank" rel="noopener" style="text-decoration:underline">YouTube</a></p>
       </div>
     </div>
     <div class="foot-bar"><span>© 2026 翔天然 XIANG NATURAL</span><span class="latin">Clean things, easy days.</span></div>
@@ -901,7 +912,7 @@
     <div class="redeem" id="redeemBox" hidden></div>
     <div class="subtotal"><span class="lbl" id="cartTotalLbl">小計</span><span class="amt" id="cartTotal">NT$ 0</span></div>
     <button class="btn btn-primary form-btn" id="confirmBtn" onclick="confirmPurchase()">確認購買</button>
-    <p class="drawer-note">目前無需線上付款。按下確認購買後，訂單會直接送到後台，我們會主動與你聯繫，確認付款方式與運費。<br><a class="guide-link" href="#guide" onclick="closeCart()">購物須知：付款、運費、出貨通知、退換貨 →</a></p>
+    <p class="drawer-note">目前無需線上付款。按下確認購買後，訂單會直接送到後台，我們會主動與你聯繫，確認付款方式與運費。<br><a class="guide-link" href="#guide" onclick="closeCart()">購物須知：付款、運費、出貨通知、退換貨 →</a><br><a class="guide-link" data-line-link target="_blank" rel="noopener">想先問清楚再下單？用 LINE 問我們 →</a></p>
   </div>
 </aside>
 
@@ -940,6 +951,7 @@
     <div id="shareReward" class="share-reward" style="display:none"></div>
     <div class="share-preview"><div id="shareLoading" class="share-loading">產生分享卡片中…</div><img id="shareImg" alt="風味分享卡片" width="400" height="300" style="display:none"></div>
     <div class="share-actions"><button class="btn btn-primary" id="shareDownload" onclick="downloadShareCard()">下載圖片</button><button class="btn btn-ghost" id="shareShareBtn" onclick="shareShareCard()" style="display:none">分享</button></div>
+    <div class="share-next" id="shareNext"></div>
     <p class="share-hint">下載後上傳到 Instagram 限時動態，和朋友分享你喝到的風味 ☕</p>
   </div>
 </div>
@@ -967,6 +979,8 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span id="toastMsg"></span></div>
 
+<script src="visit-source.js"></script>
+<script src="line-help.js" defer></script>
 <script>
 /* =====================================================================
    ★ 後台：部署好 Apps Script 後，把 /exec 網址貼進 API_URL。
@@ -1021,29 +1035,7 @@ function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart));loca
 function $(id){return document.getElementById(id);}
 function val(id){const e=$(id);return e?e.value.trim():"";}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
-/* 首次來源（first-touch）：網址的 src／utm_source，或 QR 貼紙（?p=），或從哪個網站連進來；只記第一次，加入會員時一併送出。
-   用來比較各管道帶來的客人品質。 */
-function calcSource(){
-  const q=new URLSearchParams(location.search);
-  let s=(q.get("src")||q.get("utm_source")||"").trim();
-  if(!s&&q.get("p"))s="QR貼紙";
-  if(!s&&document.referrer){
-    let h="";try{h=new URL(document.referrer).hostname.replace(/^www\./,"");}catch(e){}
-    if(h&&h!==location.hostname)s=/line\./.test(h)?"LINE":/facebook|fb\./.test(h)?"Facebook":/instagram/.test(h)?"Instagram":/threads/.test(h)?"Threads":/youtube|youtu\.be/.test(h)?"YouTube":/google\./.test(h)?"Google搜尋":h;
-  }
-  return s;
-}
-function captureSource(){
-  try{
-    const s=calcSource();
-    if(!localStorage.getItem("xn_src"))localStorage.setItem("xn_src",(s||"直接進站").slice(0,30));
-    /* 後台「流量」分頁的「來源（含 IG／YT 連結）」：每次造訪（同一分頁只算一次）有來源才回報，直接進站不回報 */
-    if(s&&API_URL&&!sessionStorage.getItem("xn_visit")){
-      sessionStorage.setItem("xn_visit","1");
-      fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"visit_src",source:s.slice(0,30),client_id:localStorage.getItem("xn_cid")||Math.random().toString(36).slice(2,12)})}).catch(()=>{});
-    }
-  }catch(e){}
-}
+/* 首次來源（first-touch）與來源回報：寫在 visit-source.js（全站共用，D-063），比這段程式先執行 */
 function getSource(){try{return localStorage.getItem("xn_src")||"";}catch(e){return "";}}
 function saveSession(){try{localStorage.setItem("xn_member",JSON.stringify(member));}catch(e){}}
 function loadSession(){try{const s=localStorage.getItem("xn_member");if(s)member=JSON.parse(s);if(member&&/○/.test(member.name||""))member.name="";}catch(e){}loadToken();}   // 舊版存的遮罩姓名（王○明）不再顯示
@@ -2165,6 +2157,18 @@ async function drawShareCard(productName, vals, link){
   return cv;
 }
 
+/* 評分後的下一步（D-063）：掃豆袋 QR 進來的多半是喝過的客人，評完就能再買同一支，或加入 LINE */
+function renderShareNext(p){
+  const bx=$("shareNext");if(!bx)return;
+  const line='<a href="'+LINE_URL+'" target="_blank" rel="noopener">加入 LINE 問問題</a>';
+  if(p&&!p.soldOut){
+    bx.innerHTML='<p>喜歡「'+esc(p.name)+'」嗎？'+(p.lastCall?'這支即將完售。':'')+'</p><button class="btn btn-primary" id="snBuy">再買一包・NT$ '+Number(p.price).toLocaleString()+'</button><div class="sn-links">'+(p.drip?'<a href="drip/#d-'+encodeURIComponent(p.id)+'">也有耳掛包</a>':'')+line+'</div>';
+    $("snBuy").onclick=()=>{closeShareModal();addToCart(p.id);openCart();};
+  }else if(p){
+    bx.innerHTML='<p>「'+esc(p.name)+'」目前已售完。</p><button class="btn btn-primary" id="snWant">想再喝到這支</button><div class="sn-links"><a href="#products" onclick="closeShareModal()">看現在有的豆子</a>'+line+'</div>';
+    $("snWant").onclick=function(){wantRestock(p.id,this);};
+  }else bx.innerHTML='<button class="btn btn-primary" onclick="closeShareModal();go(\'products\')">看現在有的豆子</button><div class="sn-links">'+line+'</div>';
+}
 async function showShareCard(productName, vals, reward, isGuest){
   const rw=$("shareReward");
   if(rw){
@@ -2173,7 +2177,8 @@ async function showShareCard(productName, vals, reward, isGuest){
     else{rw.style.display="none";rw.innerHTML="";}
   }
   const p=findProductByName(productName);const pid=p?p.id:productName;
-  const link=location.origin+location.pathname+"?p="+encodeURIComponent(pid)+"#flavor";
+  renderShareNext(p);
+  const link=location.origin+location.pathname+"?p="+encodeURIComponent(pid)+"&src=share-card#flavor";   // src：朋友掃分享卡片進來的，不要算成豆袋 QR 貼紙
   $("shareModal").classList.add("open");
   $("shareLoading").style.display="block";$("shareLoading").textContent="產生分享卡片中…";
   $("shareImg").style.display="none";$("shareDownload").disabled=true;
@@ -2411,7 +2416,7 @@ function loadWebFont(){
   document.head.appendChild(l);
 }
 document.querySelectorAll("[data-line-link]").forEach(a=>{a.href=LINE_URL;});   // LINE 連結統一由 LINE_URL 帶入
-captureSource();loadSession();loadCart();updateAccountUI();renderCart();route();maybeShowWelcome();
+loadSession();loadCart();updateAccountUI();renderCart();route();maybeShowWelcome();
 /* 等瀏覽器回報「第一次有內容的畫面（FCP）」之後才載字型；不支援的瀏覽器或背景分頁，3 秒後保險載入 */
 (function(){
   try{

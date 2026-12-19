@@ -126,6 +126,12 @@ h2{font-family:var(--serif);font-weight:500;color:var(--pine);font-size:1.35rem;
 .card h3{margin:0 0 2px;font-family:var(--serif);color:var(--pine);font-size:1.1rem}.card p{margin:0;color:var(--ink-70);font-size:.9rem;line-height:1.6}
 .list{list-style:none;padding:0;margin:0}.list li{padding:12px 0;border-bottom:1px solid var(--line)}.list a{font-weight:700;text-decoration:none}.list small{display:block;color:var(--ink-45)}
 .art-meta{color:var(--ink-45);font-size:.9rem}.lead{font-size:1.1rem;color:var(--ink-70);border-left:3px solid var(--dawn-soft);padding-left:16px;margin:12px 0 24px}
+.beans{margin:2.4em 0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:18px}.beans .bt{margin:0 0 12px;font-weight:700;color:var(--pine)}
+.beans .bg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.beans a{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--paper);color:inherit;text-decoration:none;border:1px solid transparent}.beans a:hover{border-color:var(--dawn)}
+.beans a img{width:96px!important;height:84px!important;max-width:none;object-fit:cover;border-radius:10px;margin:0!important;box-shadow:none;flex:none}.beans b{display:block;color:var(--pine);line-height:1.5}.beans small{display:block;color:var(--ink-70);line-height:1.6;font-size:.86rem}.beans .go{color:#A85A12;font-weight:700}
+@media(max-width:600px){.beans .bg{grid-template-columns:1fr}}
+.assure{margin:26px 0;padding:18px 20px;border-radius:18px;background:#fff;border:1px solid var(--line);text-align:left}.assure>strong{display:block;color:var(--pine);font-size:1.08rem;margin-bottom:6px}.assure ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px}.assure li{padding:6px 0;font-size:.93rem;line-height:1.7;color:var(--ink-70)}.assure li b{display:block;color:var(--ink)}.assure p{margin:10px 0 0;font-size:.92rem}.assure p a{color:#A85A12;font-weight:700;margin-right:18px;display:inline-block;padding:4px 0}
+@media(max-width:700px){.assure ul{grid-template-columns:1fr}}
 .end{text-align:center;margin:3em 0 1em;padding:24px;background:var(--paper-2);border-radius:18px}
 footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;font-size:.9rem}footer.foot a{color:#fff}footer.foot p{margin:4px 0;opacity:.85}
 @media(max-width:760px){.prod{grid-template-columns:1fr}.top nav a{margin:0 14px 0 0}}
@@ -166,6 +172,8 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap"><p><strong>${BRAND}，翔自在。</strong>自家烘焙精品咖啡豆，逐批手挑瑕疵豆，把一杯好咖啡帶到你的每一天。</p>
 <p><a href="${SITE}">回到官網首頁</a>・<a href="${SITE}explore/">全部咖啡豆與文章</a></p><p>© ${new Date().getFullYear()} ${BRAND}</p></div></footer>
+<script src="${SITE}visit-source.js"></script>
+<script src="${SITE}line-help.js" defer></script>
 <script>
 /* 這個頁面本身沒有在跑官網的程式，「加入購物袋」只做一件事：把商品寫進和官網共用的
    localStorage 購物袋（key 跟 index.html 的 CART_KEY 一致），回到官網時購物袋就看得到。
@@ -202,6 +210,8 @@ ${body}
 `;
 }
 
+const smallImg = (u) => String(u || "").replace(/([?&]sz=)w\d+/, "$1w600").replace(/(res\.cloudinary\.com\/[^?#]*?)([\/,])w_\d+(?=[,\/])/, "$1$2w_600");
+
 const breadcrumb = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it[0], item: it[1] })) });
 const cardOf = (p) => `<li class="card"><a href="${p._url}"><div class="ci">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)} 咖啡豆" loading="lazy" width="400" height="300">` : ""}</div><div class="cb"><h3>${esc(p.name)}</h3><p>${esc(p.subtitle)}${specOf(p, "處理法") ? "・" + esc(specOf(p, "處理法")) : ""}</p><p>${money(p.price)}${p.unit ? " / " + esc(p.unit) : ""}</p></div></a></li>`;
 const postLi = (a) => `<li><a href="${a._url}">${esc(a.title)}</a>${a.summary ? `<small>${esc(cut(a.summary, 60))}</small>` : ""}</li>`;
@@ -227,6 +237,11 @@ const guideOf = (p, process_, roast, pack) => {
 <h2>常見問題</h2>
 ${qa.map((x) => `<h3>${esc(x[0])}</h3><p>${esc(x[1])}</p>`).join("\n")}</section>`;
 };
+
+/* 安心購買說明（D-064）：商品頁、耳掛頁共用。內容要和官網「購物須知」一致 */
+const ASSURE = `<aside class="assure" aria-label="安心購買說明"><strong>第一次向我們買？先說清楚怎麼進行</strong>
+<ul><li><b>網頁上不收款</b>不用填信用卡，也不用填銀行帳號。</li><li><b>先聯繫，再付款</b>下單後由我們和您確認內容、金額與付款方式。</li><li><b>有專人可以問</b>下單前後有任何問題，都能用 LINE 直接問我們。</li></ul>
+<p><a href="https://lin.ee/7Vr3OPf" target="_blank" rel="noopener">用 LINE 問我們 →</a><a href="${SITE}#guide">購物須知</a><a href="https://www.instagram.com/xiangli3790/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@%E7%BF%94%E5%A4%A9%E7%84%B6" target="_blank" rel="noopener">YouTube</a></p></aside>`;
 
 /* ---------- 先替每筆資料決定網址 ---------- */
 products.forEach((p) => { p._slug = slugOf("p:" + p.id).replace(/^p-/, ""); p._url = urlOf("products", p._slug); });
@@ -263,6 +278,7 @@ products.forEach((p) => {
     ${p.drip && !p.soldOut ? `<p class="drip-note">也有耳掛包：一組 ${DRIP.setBags} 包 ${money(dripPriceOf(p))}，撕開就能沖。<a href="${DRIP_URL}#d-${encodeURIComponent(p.id)}">看耳掛 →</a></p>` : ""}
   </div>
 </article>
+${ASSURE}
 ${rate ? `<section class="rate"><h2>大家喝過的風味評價</h2><p>共 ${rate.n} 則品飲評分，下表是各面向的眾數（1～5 分）。</p><ul class="rate-list">${rate.axes.map((a) => `<li><span class="ico" aria-hidden="true">${AXIS_ICON[a.label] || "●"}</span><span class="rl-label">${a.label}</span><div class="bar"><span style="width:${(a.v / 5) * 100}%"></span></div><span class="rl-score">${a.v % 1 ? a.v.toFixed(1) : a.v}</span></li>`).join("")}</ul></section>` : ""}
 ${guideOf(p, process_, roast, pack)}
 <section><h2>其他咖啡豆</h2><ul class="cards">${others.map(cardOf).join("")}</ul></section>
@@ -276,8 +292,33 @@ ${posts.length ? `<section><h2>延伸閱讀</h2><ul class="list">${posts.slice(0
   write(`products/${p._slug}/index.html`, shell({ title, desc, canonical: p._url, image: shareImg(p.image), type: "product", ld, body }));
 });
 
+/* ---------- 文章中段的豆子（D-063）----------
+   挑 2 支還買得到的：文章直接提到品名的優先，其次看產地、處理法、風味字眼對上幾個；同分就照文章輪流，不會每篇都推同樣兩支。
+   標題只寫「現在有的豆子」，不說「適合這篇」，因為是程式自動配的。放在最接近文章 45% 的大標題前面。 */
+const ORIGIN_WORDS = { Rwanda: "盧安達", Ethiopia: "衣索比亞", Yirgacheffe: "耶加雪菲", Myanmar: "緬甸", Taiwan: "台灣", Alishan: "阿里山" };
+const beansFor = (a, idx) => {
+  const text = `${a.title} ${a.summary || ""} ${a.body}`.replace(/https?:\S+/g, "");
+  const has = (w) => w && text.includes(w);
+  const pool = products.filter((p) => !p.soldOut);
+  return pool.map((p, i) => {
+    let s = has(p.name) ? 10 : 0;
+    Object.keys(ORIGIN_WORDS).forEach((k) => { if (String(p.subtitle).includes(k) && has(ORIGIN_WORDS[k])) s += 2; });
+    if (has(specOf(p, "處理法"))) s += 1;
+    (p.tags || []).forEach((t) => { if (has(t)) s += 1; });
+    return { p, s, turn: (i + pool.length - ((idx * 2) % pool.length)) % pool.length };
+  }).sort((x, y) => y.s - x.s || x.turn - y.turn).slice(0, 2).map((x) => x.p);
+};
+const beansBox = (list) => !list.length ? "" : `<aside class="beans" aria-label="${BRAND}現在有的豆子"><p class="bt">${BRAND}現在有的豆子</p><div class="bg">${list.map((p) => `<a href="${p._url}">${p.image ? `<img src="${esc(smallImg(p.image))}" alt="${esc(p.name)} 咖啡豆" width="96" height="84" loading="lazy">` : ""}<span><b>${esc(p.name)}</b><small>${esc((p.tags || []).slice(0, 3).join("・"))}</small><small>${money(p.price)}${p.unit ? "／" + esc(p.unit) : ""}</small><small class="go">看這支豆子 →</small></span></a>`).join("")}</div></aside>`;
+const insertBeans = (html, box) => {
+  const at = [];
+  for (let i = html.indexOf("<h2"); i > -1; i = html.indexOf("<h2", i + 1)) if (i > 0 && !/^<h2[^>]*>(<i[^>]*><\/i>)?(參考|資料)來源/.test(html.slice(i, i + 80))) at.push(i);
+  if (!at.length) return html + box;
+  const pos = at.reduce((m, i) => (Math.abs(i - html.length * 0.45) < Math.abs(m - html.length * 0.45) ? i : m));
+  return html.slice(0, pos) + box + html.slice(pos);
+};
+
 /* ---------- 文章頁 ---------- */
-posts.forEach((a) => {
+posts.forEach((a, idx) => {
   const cover = a.cover ? R.shImgUrl(a.cover) : "";
   const date = dateTW(a.time);
   const title = cut(`${a.title}｜${BRAND}`, 64);
@@ -296,7 +337,7 @@ posts.forEach((a) => {
   ${a.summary ? `<p class="sh-lead">${esc(a.summary)}</p>` : ""}
   ${cover ? `<div class="sh-art-hero nat"><img src="${esc(cover)}" alt="${esc(a.title)}" width="1200" height="675"></div>` : ""}
   ${lead}
-  ${bodyHtml}
+  ${insertBeans(bodyHtml, beansBox(beansFor(a, idx)))}
   <div class="end"><p>喜歡這篇嗎？看看${BRAND}目前有哪些咖啡豆。</p><p><a class="btn" href="${SITE}explore/">看全部咖啡豆</a><a class="btn ghost" href="${SITE}#products">線上選購</a></p></div>
 </article>
 ${posts.length > 1 ? `<section><h2>更多文章</h2><ul class="list">${posts.filter((x) => x !== a).slice(0, 5).map(postLi).join("")}</ul></section>` : ""}`;
@@ -329,7 +370,6 @@ ${posts.length ? `<section><h2>咖啡知識與風味文章</h2><ul class="list">
 
 /* ---------- 耳掛咖啡頁（drip/）：口味卡片＋組數加減，選好的組數直接寫進和官網共用的購物袋（localStorage xn_cart_drip），
    「前往結帳」到官網 #cart 打開購物袋。售完／即將完售在建置時寫進頁面，開頁後再向後端拿最新狀態更新。 ---------- */
-const smallImg = (u) => String(u || "").replace(/([?&]sz=)w\d+/, "$1w600").replace(/(res\.cloudinary\.com\/[^?#]*?)([\/,])w_\d+(?=[,\/])/, "$1$2w_600");
 const DRIP_FAQ = [
   ["一組可以混不同口味嗎？", `一組 ${DRIP.setBags} 包是同一種口味。想喝不同口味，就各選一組，例如 5 種口味就是 5 組。`],
   ["可以和半磅咖啡豆一起買嗎？", "可以。耳掛和半磅咖啡豆放在同一個購物袋，到官網一起結帳。"],
@@ -533,6 +573,7 @@ const dripScript = () => `<script>
   <h2>口味（${drips.length} 種）</h2>
   <ul class="dp-grid">${drips.map(cardHtml).join("")}</ul>
 </section>
+${ASSURE}
 <section>
   <h2>耳掛怎麼沖</h2>
   <ol class="brew">

@@ -51,12 +51,15 @@ h2{color:var(--red);font-size:1.5rem;margin:1.8em 0 .6em;letter-spacing:.04em}
 .send{display:block;width:100%;margin-top:18px;padding:16px;border:0;border-radius:99px;background:var(--red);color:#fff;font:700 1.2rem var(--sans);letter-spacing:.1em;cursor:pointer}
 .send:disabled{opacity:.55;cursor:default}.msg{min-height:1.4em;margin:10px 0 0;color:var(--red);font-weight:700}
 .done{background:#fff;border:2px solid var(--gold);border-radius:18px;padding:22px;text-align:center}.done strong{color:var(--red);font-size:1.3rem}
+.assure{margin:26px 0;padding:18px 20px;border-radius:18px;background:#fff;border:1px solid var(--line);text-align:left}.assure>strong{display:block;color:var(--pine);font-size:1.08rem;margin-bottom:6px}.assure ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px}.assure li{padding:6px 0;font-size:.93rem;line-height:1.7;color:var(--ink-70)}.assure li b{display:block;color:var(--ink)}.assure p{margin:10px 0 0;font-size:.92rem}.assure p a{color:#A85A12;font-weight:700;margin-right:18px;display:inline-block;padding:4px 0}
+@media(max-width:700px){.assure ul{grid-template-columns:1fr}}
 .faq dt{font-weight:700;margin-top:14px}.faq dd{margin:4px 0 0;color:var(--ink-70)}
 .bar{position:sticky;bottom:0;z-index:5;background:var(--red);color:#fff;padding:10px 0;box-shadow:0 -6px 18px rgba(0,0,0,.15);display:none}
 .bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}.bar a{background:var(--gold);color:var(--red);font-weight:700;text-decoration:none;padding:10px 20px;border-radius:99px;white-space:nowrap}
 footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;font-size:.9rem}footer.foot a{color:#fff}footer.foot p{margin:4px 0;opacity:.85}
 @media(max-width:760px){.hero,.story{grid-template-columns:1fr}.top nav a{margin:0 14px 0 0}.hero{padding:22px 18px}}
 </style>
+<!-- Cloudflare Web Analytics（D-063 補上，和官網同一個站台） --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0983c24b22934644914ceb51ef122b23"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
 <header class="top"><div class="wrap"><a class="brand" href="https://lamp4615-design.github.io/business-xiang-tian-ran/">翔天然</a>
@@ -102,6 +105,9 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
 <ul class="menu" id="menuList"></ul>
 
 <h2 id="order">填寫訂購資料</h2>
+<aside class="assure" aria-label="安心購買說明"><strong>第一次向我們訂？先說清楚怎麼進行</strong>
+<ul><li><b>網頁上不收款</b>不用填信用卡，也不用填銀行帳號。</li><li><b>先聯繫，再付款</b>下單後由我們和您確認送達時間與付款方式。</li><li><b>有專人可以問</b>下單前後有任何問題，都能用 LINE 直接問我們。</li></ul>
+<p><a href="https://lin.ee/7Vr3OPf" target="_blank" rel="noopener">用 LINE 問我們 →</a><a href="https://www.instagram.com/xiangli3790/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@%E7%BF%94%E5%A4%A9%E7%84%B6" target="_blank" rel="noopener">YouTube</a></p></aside>
 <div id="orderBox">
 <form class="form" id="orderForm" novalidate>
   <div class="sum" id="sum"><span style="color:var(--ink-45)">還沒有選品項，請在上面按「＋」選份數。</span></div>
@@ -138,6 +144,8 @@ footer.foot{margin-top:60px;background:var(--pine);color:#fff;padding:28px 0;fon
 <p><a href="https://lin.ee/7Vr3OPf" target="_blank" rel="noopener">加 LINE 好友</a></p>
 <p><a href="https://lamp4615-design.github.io/business-xiang-tian-ran/">回到官網首頁</a></p><p>© 2026 翔天然</p></div></footer>
 
+<script src="../visit-source.js"></script>
+<script src="../line-help.js" defer></script>
 <script>
 (function(){
   var API="https://script.google.com/macros/s/AKfycbyZqvkluw1OoigP2Bw_KmkqyKPzlklCWHu57MGLOULH5EVI0ctTmnw5d4WZgZU7wy-iuQ/exec";

@@ -23,6 +23,8 @@ C:\github\翔天然\
 - `backend/Code.gs`：Google Apps Script 後端。**修改後要貼進 Apps Script →「部署」→「管理部署作業」→ 編輯 → 版本選「新版本」**，網址才不會變
 - `products.json`／`reviews.json`／`posts.json`：商品、風味評分、文章的靜態備份，由 `.github/workflows/update-products.yml` 自動從 Apps Script 抓（讓網站載入更快），**不要手動改**
 - `build-seo.js`：替每個商品、每篇文章產生獨立網頁（`products/`、`articles/`、`explore/`）、耳掛咖啡頁（`drip/`）與 `sitemap.xml`，由上面的 Actions 自動執行，**這幾個資料夾與 sitemap 不要手動改**
+- `visit-source.js`：全站共用的來源紀錄（後台「流量」的來源統計）
+- `line-help.js`：全站右下角的「LINE 問我們」；LINE 網址要和 `index.html` 的 `LINE_URL` 一致
 - `images/`、`og-image.png`、`robots.txt`、`googlebd…html`：網站素材與 SEO
 
 ## 日常操作
