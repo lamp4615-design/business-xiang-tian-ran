@@ -1435,12 +1435,15 @@ function adminProductStatus(ss, d){
 }
 
 /* 來源造訪紀錄：網站有人帶著來源（?src=ig、?src=yt、從某網站連進來）進站就記一筆，後台「流量」分頁統計。
-   Cloudflare 看不到網址後面的 ?src=，所以自己記。直接進站不記。 */
+   Cloudflare 看不到網址後面的 ?src=，所以自己記。直接進站不記。
+   第 3 欄「第一個看到的頁面」（2026-12-31，D-066）：帶著來源進站的那一頁路徑；舊紀錄沒有這一欄，統計時略過。 */
 const VISIT_TAB = "visits_src";
 function addVisitSrc_(d){
   const src = safeText_(d.source, 30);
   const cid = safeText_(d.client_id, 40) || "anon";
   if (!src) return { ok:false, error:"bad input" };
+  let page = String(d.page == null ? "" : d.page).trim().slice(0, 120);
+  if (!/^\/[\w\-\/.%]*$/.test(page)) page = "";   // 只收網址路徑，其他一律不存
   if (!rateLimit_("vs_" + cid, 1800)) return { ok:true, dup:true };   // 同一個瀏覽器 30 分鐘只算一次
   if (!globalCap_("vs_all", 200, 600)) return { ok:false, error:"busy" };
   const ss = SpreadsheetApp.openById(SHEET_ID);
@@ -1448,20 +1451,36 @@ function addVisitSrc_(d){
   lock.waitLock(15000);
   try{
     let sh = ss.getSheetByName(VISIT_TAB);
-    if (!sh){ sh = ss.insertSheet(VISIT_TAB); sh.appendRow(["時間","來源"]); }
-    sh.appendRow([new Date(), src]);
+    if (!sh){ sh = ss.insertSheet(VISIT_TAB); sh.appendRow(["時間","來源","第一個看到的頁面"]); }
+    else if (sh.getLastColumn() < 3) sh.getRange(1, 3).setValue("第一個看到的頁面");
+    sh.appendRow([new Date(), src, page]);
   } finally { lock.releaseLock(); }
   return { ok:true };
 }
-function visitSrcStats_(ss, t0, t1){
+function visitSrcRows_(ss, t0, t1){
   const sh = ss.getSheetByName(VISIT_TAB);
   if (!sh || sh.getLastRow() < 2) return [];
-  const m = {};
-  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r => {
+  const cols = Math.min(3, Math.max(2, sh.getLastColumn()));
+  return sh.getRange(2, 1, sh.getLastRow() - 1, cols).getValues().filter(r => {
     const t = new Date(r[0]).getTime();
-    if (t >= t0 && t <= t1 + 1) { const k = String(r[1] || "").replace(/^'/, ""); m[k] = (m[k] || 0) + 1; }
+    return t >= t0 && t <= t1 + 1;
   });
+}
+function visitSrcStats_(ss, t0, t1, rows){
+  const m = {};
+  (rows || visitSrcRows_(ss, t0, t1)).forEach(r => { const k = String(r[1] || "").replace(/^'/, ""); m[k] = (m[k] || 0) + 1; });
   return Object.keys(m).map(k => ({ t:k, n:m[k] })).sort((a, b) => b.n - a.n);
+}
+// 帶著來源進站時，第一個看到哪一頁：每頁幾次，以及各來源幾次（舊紀錄沒有頁面，略過）
+function visitLandStats_(rows){
+  const m = {};
+  rows.forEach(r => {
+    const p = String(r[2] || "").trim(); if (!p) return;
+    const s = String(r[1] || "").replace(/^'/, "");
+    const o = m[p] || (m[p] = { k:p, n:0, src:{} });
+    o.n++; o.src[s] = (o.src[s] || 0) + 1;
+  });
+  return Object.keys(m).map(k => m[k]).sort((a, b) => b.n - a.n);
 }
 
 /* ========================= 後台「流量」分頁：讀 Cloudflare Web Analytics =========================
@@ -1540,7 +1559,9 @@ function adminTraffic_(d, ss){
     const orders = adminListOrders(ss).filter(o => o.status !== "已取消" && o.time);
     const inR = (o, a, b) => { const t = new Date(o.time).getTime(); return t >= a && t < b; };
     const cur = orders.filter(o => inR(o, t0, t1 + 1)), prv = orders.filter(o => inR(o, t0 - span, t0));
-    out.visitSrc = visitSrcStats_(ss, t0, t1);
+    const vRows = visitSrcRows_(ss, t0, t1);
+    out.visitSrc = visitSrcStats_(ss, t0, t1, vRows);
+    out.visitLand = visitLandStats_(vRows);
     out.orders = cur.length; out.prevOrders = prv.length;
     out.revenue = cur.filter(o => o.status === "已完成").reduce((s2, o) => s2 + o.total, 0);
     out.prevRevenue = prv.filter(o => o.status === "已完成").reduce((s2, o) => s2 + o.total, 0);

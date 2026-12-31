@@ -2,6 +2,8 @@
    商品、文章、耳掛、總覽頁由 build-seo.js 的 shell() 帶入。後台「流量」分頁的「來源（含 IG／YT 連結）」就是統計這裡回報的紀錄。
    - 來源：網址的 ?src=／?utm_source= ＞ 豆袋 QR 貼紙（?p=）＞ 從哪個網站連進來。直接進站、站內換頁都不回報。
    - xn_src：這台裝置「第一次」的來源，加入會員時一併送出（index.html 的 getSource()）。
+   - 第一個看到的頁面（2026-12-31，D-066）：帶著來源進站的那一頁網址路徑（例如 /business-xiang-tian-ran/articles/cup52taste/），
+     後台「連結來源」旁邊會列出各頁帶進來幾次，用來看哪幾篇文章真的有把人帶進網站。不含網址後面的參數。
    - xn_cid：隨機產生的匿名代號，只用來讓後端判斷「同一個瀏覽器 30 分鐘內只算一次」，不含個資。 */
 (function(){
   var API="https://script.google.com/macros/s/AKfycbyZqvkluw1OoigP2Bw_KmkqyKPzlklCWHu57MGLOULH5EVI0ctTmnw5d4WZgZU7wy-iuQ/exec";
@@ -21,6 +23,6 @@
     sessionStorage.setItem("xn_visit","1");
     var cid=localStorage.getItem("xn_cid");
     if(!cid){cid=Math.random().toString(36).slice(2,12);localStorage.setItem("xn_cid",cid);}
-    fetch(API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"visit_src",source:s,client_id:cid})}).catch(function(){});
+    fetch(API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"visit_src",source:s,client_id:cid,page:location.pathname.slice(0,120)})}).catch(function(){});
   }catch(e){}
 })();
